@@ -35,6 +35,7 @@
 | `plugins/key-points/` | 标重点：只有插件代码（TypeScript） |
 | `plugins/index/` | 对话目录：只有插件代码（TypeScript） |
 | `plugins/fleet/` | 会话总览：只有插件代码（TypeScript） |
+| `plugins/ripple/` | 用错模型提醒：只有插件代码（TypeScript） |
 | `.gitignore` | 整个仓库通用的忽略规则；每个插件的忽略规则放在各自目录下的 `.gitignore` 里 |
 | `LICENSE` | MIT 许可证，覆盖整个仓库；每个插件的 `plugin.json` 里也写了 `"license": "MIT"` |
 
@@ -52,7 +53,7 @@
   - 只给 Claude Code 命令行（CLI）用，不管 VS Code 扩展、桌面 App；
   - macOS、Windows、Linux 通用，目前只在 macOS 上实测过。新插件、新功能也默认按三个系统做；适配 Linux 的成本如果高过 Windows，可以只做 macOS 和 Windows；
   - 插件代码里不要依赖某个系统独有的命令或路径；
-  - 只有 aload 的本地助手用 Python，而且只用标准库；tag、key-points、index 和 fleet 是纯插件代码；
+  - 只有 aload 的本地助手用 Python，而且只用标准库；tag、key-points、index、fleet 和 ripple 是纯插件代码；
   - 需要提前装的东西（Python、播放器等），要在根 README 和插件 README 的「装之前要准备的」里，按系统写清怎么装。
 - **不提交隐私**：不提交任何 Key 和个人信息。aload 的 Key 保存在用户本机的 `~/.config/aload/`。
 
@@ -68,6 +69,7 @@
 - **key-points**：`claude plugin test plugins/key-points`
 - **index**：`claude plugin test plugins/index`
 - **fleet**：`claude plugin test plugins/fleet`
+- **ripple**：`claude plugin test plugins/ripple`
 - **在本机试用改动**：
   - **推荐把这个仓库当作本地市场添加**：`claude plugin marketplace add <仓库路径>`，然后在 `/plugin` 里安装。Claude Code 会直接读这个文件夹，改完执行 `/reload-plugins` 就生效。它和从 GitHub 添加的市场同名（都叫 `xuesinuo`），两者只能留一个。
   - **临时加载**：`claude --plugin-dir plugins/<名字>`。如果已经装了同名插件会加载两份，可以先停用，或者加上 `--setting-sources project,local` 跳过用户设置。
@@ -281,3 +283,24 @@
   - 时间用 `mock.clock`，`clock.advance()` 拨动；`void poll($)` 这类没等的，用 `clock.settle()` 等它跑完；
   - 找一行用 `findAll({ type: 'Box' })` 按 key（`job-<id>`）筛，`text` 是里面所有文字连起来。
 - **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/fleet`、敲的命令换成 `/fleet`，再在 `out.txt` 里搜「个会话」。
+
+### ripple
+
+**结构**：插件代码在 `hooks/register.tsx`（`/ripple` 命令和设置、定时看模型、在界面底层画水波、一帧一帧换）；认模型、读设置、算一帧这些纯逻辑在 `hooks/wave.ts`。
+
+- **终端画不了主题**：`$.theme.set` 的背景、颜色只有桌面端、手机端画，终端不画（插件说明里写明）。终端上要自己在 `ui.render` 里画。
+- **水波画在 `Underlay` 里**（CC 2.1.332 有，2.1.318 还没有）：全屏界面底下、整个窗口大小的一层，只在终端的全屏界面里有；减少动态效果、读屏时不画；对话框、问题、选择列表开着时藏起来（Raster 还挂着）。
+  - 界面永远在上面：只有界面空着、没有背景色的格子才露出这一层，文字、边框、输入的内容照常；
+  - 根 Box 铺满窗口，里面一个 `position="absolute"`、`bottom={0}` 的 Box 放 Raster，占最下面 `rows` 行（默认 6，2.1.332 实测正好盖住输入框上下两条线、输入行和下面的提示行）；
+  - 拿不到输入框在第几行，所以只是铺最下面几行，行数让用户自己调；
+  - 默认匹配器只听自己插件的那一层，不用看 `e.plugin`；`e.surface` 要先判是 `terminal`，`$.ui.resolve(e)` 才有 `Raster` 的类型。
+- **动画用 Raster + `$.ui.blit`**：一格是 `[字, 前景, 背景]` 三个小端 u32，整块 base64（`wave.ts` 自己编码，不靠 `toBase64`）。字用空格、前景用终端默认（`0x01000000`），只画背景。`$.ui.blit({ requestId: 'site:underlay', key, cells })` 换一帧，不重画整棵树；尺寸变了要等重画（render 里记下 `size`）。
+  - 一秒 8 帧（125ms）：水波慢，够顺；120 列 × 6 行一帧约 11KB；
+  - 深浅只分 24 档：Raster 一次最多 1024 种颜色对；实测终端里大约 27 种；
+  - 越往上越暗（顶上一行 55%），像往远处淡下去；
+  - 连着 16 帧 blit 被拒（不在全屏了），就停到下一次 Underlay 画出来。
+- **`$` 不能存进模块变量**（CC 2.1.332 校验：`main = $` 报“$ itself is assigned”），传给函数可以。所以只在 `session.start` 起一个 125ms 的定时器 `tick($)`：每帧换水波，每 16 帧（2 秒）看一次模型。
+- **看模型用 `$.session.model()` 轮询**：不钩 `classic.PostModelSwitch`（`classic.*` 会被公司装的插件绕过，见 index 一节）。名单里的词出现在模型名里就算（不分大小写）；`/ripple pause` 记下当时的模型，换了模型就不算了。
+- **设置**（`enabled`、`words`、`color`、`rows`）存进 `$.store`，所有会话共用，`session.start` 时读；状态 `look`（`active`、`color`、`rows`）放在 atom 里，变了 Underlay 才重画。
+- **测试工具的写法**：Underlay 用 `$.ui.mount({ plugin, surface: 'terminal', component: 'Underlay', requestId: 'site:underlay', props: { columns, rows, isWorking, view } })` 画，`find({ type: 'Raster' })` 看大小；`on('ui.blit')` 接住每一帧；`on('session.model')` 扮演模型。
+- **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/ripple`、加上 `--model opus`，敲 `/ripple`；再用 pyte（`pip install pyte`，装在临时的 venv 里）把 `out.txt` 回放成屏幕，看最下面几行的格子有没有背景色（2.1.332 实测：输入行 157 格有色，水波约 27 种颜色在变）。

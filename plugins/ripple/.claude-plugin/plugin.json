@@ -1,0 +1,10 @@
+{
+  "name": "ripple",
+  "version": "0.1.0",
+  "description": "用错模型提醒：当前模型是你设定的模型（默认 Opus）时，输入框一带泛起动态的水波背景，一眼看出这个会话在用高级模型",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "xuesinuo"
+  },
+  "license": "MIT"
+}
