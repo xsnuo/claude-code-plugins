@@ -173,7 +173,7 @@ async function relook($: $) {
   const next: RpLook = {
     active: enabled && !pausedFor && !isDraft && !!base,
     color: base ? hex(base) : '#000000',
-    bottom: HINT_ROWS + statusRows(status.text, status.maxRows, hasStatusCommand),
+    bottom: HINT_ROWS + statusRows(status.text, hasStatusCommand),
   }
   const now = await read($, look)
   if (now.active !== next.active || now.color !== next.color || now.bottom !== next.bottom) await update($, look, () => next)

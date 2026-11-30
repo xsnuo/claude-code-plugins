@@ -15,7 +15,7 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 | [key-points](plugins/key-points/README.zh-CN.md) | v0.2.2 | 每条回复末尾一个「📌 key points」，点了让 Claude 挑出关注句和关注词，直接在原回复上标出来 |
 | [index](plugins/index/README.zh-CN.md) | v0.4.1 | 用 `/index` 在右侧弹出本次会话的目录，每轮一项：提问缩略、回答摘要，点一项就跳到那次提问；重要的几轮可以收藏 |
 | [fleet](plugins/fleet/README.zh-CN.md) | v0.2.8 | 用 `/fleet` 在右侧列出 `claude agents` 里的全部会话：菊花标显示运行中、等你回复、做完了，后面是上次回复过了多久，最新回复的排最上面；下面的未读消息区列出上次打开之后又回复了的会话，打开就移出 |
-| [ripple](plugins/ripple/README.zh-CN.md) | v0.2.3 | 输入框空着时，输入行左边亮起当前模型颜色的色条（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），闪光按 effort 发，一眼看出在用哪个模型 |
+| [ripple](plugins/ripple/README.zh-CN.md) | v0.2.4 | 输入框空着时，输入行左边亮起当前模型颜色的色条（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），闪光按 effort 发，一眼看出在用哪个模型 |
 
 ## 插件简介
 
@@ -84,7 +84,7 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 
 [详细说明 →](plugins/fleet/README.zh-CN.md)
 
-### ripple v0.2.3：模型颜色
+### ripple v0.2.4：模型颜色
 
 不该用高级模型时一不小心用上了，发现时额度已经花掉不少。装上 ripple，输入框空着时，输入行左边亮起一段当前模型颜色的色条（最长 20 格）；一打字就收起来。
 

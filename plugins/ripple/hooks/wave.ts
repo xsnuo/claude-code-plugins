@@ -184,9 +184,9 @@ export function rowFrame(columns: number, rows: number, base: RGB, centers: read
   return toBase64(bytes)
 }
 
-// 状态栏占几行：命令的输出有几行（最多 maxRows）；没输出时，配了命令的占一行，没配的不占
-export function statusRows(text: string | null, maxRows: number, hasCommand: boolean): number {
-  if (text === null) return hasCommand ? Math.min(1, maxRows) : 0
-  const lines = text.replace(/\n+$/, '').split('\n').length
-  return Math.min(lines, maxRows)
+// 状态栏占几行：命令的输出有几行；没输出时，配了命令的占一行，没配的不占。
+// 不按 maxRows 截：插件原样交回去的输出，引擎不截（StatusLine 的 maxRows 说明里写着），几行就画几行
+export function statusRows(text: string | null, hasCommand: boolean): number {
+  if (text === null) return hasCommand ? 1 : 0
+  return text.replace(/\n+$/, '').split('\n').length
 }

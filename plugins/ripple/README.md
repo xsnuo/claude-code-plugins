@@ -1,4 +1,4 @@
-# ripple v0.2.3: model colors
+# ripple v0.2.4: model colors
 
 English | [简体中文](README.zh-CN.md) · [← Back to the plugin list](../../README.md)
 
@@ -56,7 +56,7 @@ No model calls, no network, nothing to pay.
 ## Known limits
 
 - **Fullscreen only.** Only the fullscreen interface has the layer underneath; Claude Code also leaves it out when reduced motion is on or a screen reader is running. It hides while a dialog, a question or a picker is open.
-- **The input row is found by counting.** The plugin cannot learn which row the input box is on, so it counts up from the bottom: the hint line, the status line's rows (counted from its output), the bottom rule, and the input row above it. When a notice sometimes adds a row down there, the bar lands at the right end of the notice row until the notice goes away.
+- **The input row is found by counting.** The plugin cannot learn which row the input box is on, so it counts up from the bottom: the hint line, the status line's rows (counted from its output, following it as it grows or shrinks), the bottom rule, and the input row above it. When a notice sometimes adds a row down there, the bar lands at the right end of the notice row until the notice goes away.
 - **Grey hint text in the prompt covers the bar.** Text on screen always stays on top of the bar, so when an empty prompt shows a "Try …" hint or a suggestion, the left 20 cells are mostly taken by its letters and the color only shows between them.
 - **A change of model or effort shows up to 2 seconds late.**
 - **Models are recognized by name.** When the name `/model` shows has no version (just `opus`, say), it counts as the latest generation.

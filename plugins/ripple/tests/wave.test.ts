@@ -58,11 +58,11 @@ test('a frame: blank cells over the base color, brighter around the light', asyn
   expect(new Set([...flat].filter((_, i) => i % 3 === 2)).size).toBe(1)
 })
 
-test('status line rows: lines of its output, one for a command with none yet, none without a command', async () => {
-  expect(statusRows('a\nb\nc\n', 5, true)).toBe(3)
-  expect(statusRows('a\nb\nc\nd\ne\nf', 5, true)).toBe(5)
-  expect(statusRows(null, 5, true)).toBe(1)
-  expect(statusRows(null, 5, false)).toBe(0)
+test('status line rows: every line of its output (not cut at maxRows), one for a command with none yet, none without a command', async () => {
+  expect(statusRows('a\nb\nc\n', true)).toBe(3)
+  expect(statusRows('a\nb\nc\nd\ne\nf', true)).toBe(6)
+  expect(statusRows(null, true)).toBe(1)
+  expect(statusRows(null, false)).toBe(0)
 })
 
 test('cells are standard padded base64 of little-endian u32 triplets', async () => {
