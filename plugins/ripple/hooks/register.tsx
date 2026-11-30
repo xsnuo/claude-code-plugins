@@ -8,7 +8,7 @@ import {
   FAMILIES,
   LATEST,
   NAMES,
-  SWEEP_EVERY,
+  FLASH_EVERY,
   baseColor,
   effortOf,
   isLatest,
@@ -16,17 +16,18 @@ import {
   parseFamilies,
   rowFrame,
   statusRows,
-  sweepAt,
+  flashCenters,
   versionRank,
 } from './wave'
 
-// ripple：输入框空着时，用颜色把输入行铺满，一眼看出这个会话在用哪个模型。
+// ripple：输入框空着时，输入行右边亮起一段模型颜色的色条，一眼看出这个会话在用哪个模型。
 //
 // - 颜色按模型分，从低到高：Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙；不是最新一代的明显暗下去；
-// - 光影按 effort 扫过：越高扫得越勤，low 不扫；
+// - 光按 effort 发：一道道光以同样的速度从左走到右，档位越高发得越密（可以几道同时在走），low 不发；
 // - 画在 Underlay 里：全屏界面（/tui fullscreen）底下的一层，界面空着的格子才露出来。拿不到输入框在第几行，
 //   就从底下数：提示行 1 行、状态栏几行（StatusLine 钩子数出来）、下边线，再往上一行就是输入行。铺下边线、
-//   输入行、上边线三行，两条线是边框、盖住底层，所以只露出输入行；底下多一行提示时也还盖得住输入行；
+//   输入行两行，下边线是边框、盖住底层，只露出输入行；不碰上边线（里面有会话标题，空格会染色）。
+//   只铺最右边 20 格：输入框空着时那里没有字；
 // - 只在输入框空着时画（PromptHint 的 isDraft），一打字就收起来；
 // - 模型、effort、状态栏配置每 2 秒看一次（$.session.model()、$.settings.read）；
 // - 不调系统命令，macOS、Windows、Linux 是同一套代码。
@@ -36,14 +37,16 @@ type $ = EngineInterface
 const NAME = 'ripple'
 const SITE = 'site:underlay'
 const KEY = 'ripple'
-// 一帧 50ms：光影扫过时才换帧，不扫时不送
-const FRAME_MS = 50
+// 一帧 25ms：有光在走时才换帧，没有时不送
+const FRAME_MS = 25
 // 每这么多帧看一次模型和设置（2 秒）
-const CHECK_EVERY = 40
+const CHECK_EVERY = 80
 // 连着这么多帧画不上（不在全屏界面了），就先停下，等 Underlay 下一次画出来再走
-const MISSES_TO_STOP = 40
-// 铺三行：下边线、输入行、上边线
-const BAND_ROWS = 3
+const MISSES_TO_STOP = 80
+// 铺两行：下边线、输入行
+const BAND_ROWS = 2
+// 色条最宽这么多格，靠右
+const BAND_COLUMNS = 20
 // 输入框下面的提示行
 const HINT_ROWS = 1
 
@@ -161,10 +164,10 @@ async function tick($: $) {
     }
     const { active } = await read($, look)
     if (!active || !base || !size.columns || misses >= MISSES_TO_STOP) return
-    const center = sweepAt(await $.clock.now(), size.columns, effort ? SWEEP_EVERY[effort] : 0)
-    if (center === undefined && !wasSweeping) return
-    wasSweeping = center !== undefined
-    const res = await $.ui.blit({ requestId: SITE, key: KEY, cells: rowFrame(size.columns, BAND_ROWS, base, center) })
+    const centers = flashCenters(await $.clock.now(), size.columns, effort ? FLASH_EVERY[effort] : 0)
+    if (!centers.length && !wasSweeping) return
+    wasSweeping = centers.length > 0
+    const res = await $.ui.blit({ requestId: SITE, key: KEY, cells: rowFrame(size.columns, BAND_ROWS, base, centers) })
     misses = res.deny ? misses + 1 : 0
   } catch {
     misses++
@@ -174,8 +177,8 @@ async function tick($: $) {
 }
 
 const USAGE = [
-  '输入框空着时，用颜色铺满输入行：Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙；不是最新一代的暗下去；',
-  '光影按 effort 扫过：max 最勤、xhigh、high、medium 越来越慢，low 不扫。',
+  '输入框空着时，输入行右边亮起一段色条：Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙；不是最新一代的暗下去；',
+  '光按 effort 发：一道道光从左走到右，max 最密、xhigh、high、medium 越来越疏，low 不发。',
   '/ripple                        看现在的模型、颜色和设置',
   '/ripple models opus fable      只给这几家上色（haiku sonnet opus fable，默认全部）',
   '/ripple latest opus 6          告诉它某一家的最新一代（用上更新的会自动记下）',
@@ -201,7 +204,7 @@ async function describe($: $): Promise<string> {
     USAGE,
     '',
     `现在的模型：${model || '（拿不到）'}，颜色：${colorText}`,
-    `effort：${effort ?? '（拿不到，不扫）'}`,
+    `effort：${effort ?? '（拿不到，不发光）'}`,
     `上色的：${families.join('、') || '（没有）'}　最新一代：${FAMILIES.map(f => `${f} ${latest[f]}`).join('、')}`,
     `状态：${why}`,
   ].join('\n')
@@ -216,7 +219,7 @@ async function command($: $, args: string): Promise<string> {
       if (enabled) pausedFor = ''
       await save($, STORE_ENABLED, enabled)
       await check($)
-      return enabled ? '已打开：输入框空着时，用模型的颜色铺满输入行' : '已关掉（/ripple on 再打开）'
+      return enabled ? '已打开：输入框空着时，输入行右边亮起模型颜色的色条' : '已关掉（/ripple on 再打开）'
     case 'models':
     case 'model': {
       const list = parseFamilies(rest.join(' '))
@@ -270,7 +273,7 @@ export const register: Register = on => {
     await loadSettings($)
     await $.command.register({
       name: NAME,
-      description: '模型颜色：输入框空着时用模型的颜色铺满输入行，光影按 effort 扫过（/ripple models|latest|pause|on|off）',
+      description: '模型颜色：输入框空着时输入行右边亮起模型颜色的色条，光按 effort 发（/ripple models|latest|pause|on|off）',
       argumentHint: '[models <家族…>|latest <家族> <版本>|pause|on|off]',
       immediate: true,
     })
@@ -295,7 +298,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // 全屏界面底下的一层：铺在下边线、输入行、上边线这三行
+  // 全屏界面底下的一层：铺在下边线、输入行这两行的最右边
   on('ui.render', { component: 'Underlay' }, async ($, e, next) => {
     const now = await read($, look)
     const color = now.color.replace('#', '')
@@ -305,14 +308,14 @@ export const register: Register = on => {
       return next(e)
     }
     const { Box, Raster } = $.ui.resolve(e)
-    const columns = Math.max(1, Math.min(512, e.props.columns))
+    const columns = Math.max(1, Math.min(BAND_COLUMNS, e.props.columns))
     size = { columns }
     misses = 0
     wasSweeping = false
     return (
       <Box>
-        <Box position="absolute" left={0} bottom={now.bottom}>
-          <Raster key={KEY} columns={columns} rows={BAND_ROWS} cells={rowFrame(columns, BAND_ROWS, rgb, undefined)} />
+        <Box position="absolute" right={0} bottom={now.bottom}>
+          <Raster key={KEY} columns={columns} rows={BAND_ROWS} cells={rowFrame(columns, BAND_ROWS, rgb, [])} />
         </Box>
       </Box>
     )

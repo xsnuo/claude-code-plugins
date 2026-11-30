@@ -1,8 +1,8 @@
-# ripple v0.2.0: model colors
+# ripple v0.2.1: model colors
 
 English | [简体中文](README.zh-CN.md) · [← Back to the plugin list](../../README.md)
 
-It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty the input row is filled with the current model's color, so you can tell at a glance which model, which generation and how much effort this session uses; as soon as you type, the color goes away and stays out of your way.
+It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty a bar in the current model's color (up to 20 cells) lights up at the right end of the input row, so you can tell at a glance which model, which generation and how much effort this session uses; as soon as you type, the bar goes away and stays out of your way. The colors are on the dark side, easy on the eyes.
 
 | Model | Color |
 |---|---|
@@ -12,7 +12,7 @@ It is easy to end up on an expensive model by accident and only notice after a g
 | Fable | orange |
 
 - **Shade tells the generation**: the latest generation (when this was written: Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5) has the full color; an older one is clearly darker. When you use a newer generation than it knows, the plugin records it as the latest by itself.
-- **The light tells the effort**: a light sweeps across the input row from left to right. The higher the effort, the more often: about every 1.5 seconds at max, 2.5 at xhigh, 4 at high, 6 at medium, and never at low.
+- **The flashes tell the effort**: flashes cross the bar from left to right, all at the same speed. The higher the effort, the closer they follow each other: one every 0.5 seconds at max, 0.9 at xhigh, 1.5 at high, 2.4 at medium, none at low. The next one may start before the last has finished.
 
 ## Install
 
@@ -35,7 +35,7 @@ The settings are kept on this machine and shared by every session (`pause` cover
 
 ### Where the effort comes from
 
-In this order: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable; this model's `modelSettings.<model>.effortLevel` in the settings (such as `~/.claude/settings.json`); `effortLevel` in the settings. With none of them (for example a model without effort), no light sweeps.
+In this order: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable; this model's `modelSettings.<model>.effortLevel` in the settings (such as `~/.claude/settings.json`); `effortLevel` in the settings. With none of them (for example a model without effort), there are no flashes.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ No model calls, no network, nothing to pay.
 ## Known limits
 
 - **Fullscreen only.** Only the fullscreen interface has the layer underneath; Claude Code also leaves it out when reduced motion is on or a screen reader is running. It hides while a dialog, a question or a picker is open.
-- **The input row is found by counting.** The plugin cannot learn which row the input box is on, so it counts up from the bottom: the hint line, the status line's rows (counted from its output), the bottom rule, and the input row above it. When a notice sometimes adds a row down there, the blank part of that row is colored too, until the notice goes away.
+- **The input row is found by counting.** The plugin cannot learn which row the input box is on, so it counts up from the bottom: the hint line, the status line's rows (counted from its output), the bottom rule, and the input row above it. When a notice sometimes adds a row down there, the bar lands at the right end of the notice row until the notice goes away.
 - **A change of model or effort shows up to 2 seconds late.**
 - **The effort is read from the environment and the settings only.** An effort changed for this session alone, without being saved to the settings, is not seen.
 - **Models are recognized by name.** When the name `/model` shows has no version (just `opus`, say), it counts as the latest generation.
@@ -62,8 +62,8 @@ No model calls, no network, nothing to pay.
 
 | File | Purpose |
 |---|---|
-| `hooks/register.tsx` | The plugin: the `/ripple` command and its settings, checking the model and effort on a timer, counting which row the input is on, drawing on the layer under the interface, swapping frames of the light |
-| `hooks/wave.ts` | Pure logic: recognizing the model and its generation, picking the color, how often the light sweeps, computing a frame and encoding it as the interface wants |
+| `hooks/register.tsx` | The plugin: the `/ripple` command and its settings, checking the model and effort on a timer, counting which row the input is on, drawing the bar on the layer under the interface, swapping frames of the flashes |
+| `hooks/wave.ts` | Pure logic: recognizing the model and its generation, picking the color, how often a flash starts, computing a frame and encoding it as the interface wants |
 | `types/index.d.ts` | Types of the plugin's state |
 | `tests/` | Plugin tests, with a mocked model, settings, clock and interface |
 

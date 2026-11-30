@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { COLORS, LATEST, OLD_DIM, SWEEP_EVERY, baseColor, effortOf, isLatest, modelOf, parseFamilies, rowFrame, rowWords, statusRows, sweepAt, toBase64 } from '../hooks/wave'
+import { COLORS, LATEST, OLD_DIM, FLASH_EVERY, FLASH_SPEED, baseColor, effortOf, isLatest, modelOf, parseFamilies, rowFrame, flashCenters, rowWords, statusRows, toBase64 } from '../hooks/wave'
 
 test('model names: which family, which generation', async () => {
   expect(modelOf('claude-opus-5-5')).toEqual({ family: 'opus', version: '5.5' })
@@ -24,31 +24,36 @@ test('colors from low to high: green, blue, purple, orange; an older generation 
   expect(parseFamilies('Opus, fable foo opus')).toEqual(['opus', 'fable'])
 })
 
-test('effort sets how often the light sweeps: the higher, the more often; low never', async () => {
+test('effort sets how close the flashes follow each other: the higher, the closer; low none; every flash moves at one speed', async () => {
   expect(effortOf('XHigh')).toBe('xhigh')
   expect(effortOf('auto')).toBe(undefined)
-  expect(SWEEP_EVERY.low).toBe(0)
-  expect(SWEEP_EVERY.medium > SWEEP_EVERY.high && SWEEP_EVERY.high > SWEEP_EVERY.xhigh && SWEEP_EVERY.xhigh > SWEEP_EVERY.max).toBe(true)
-  expect(sweepAt(12345, 100, 0)).toBe(undefined)
-  // 扫一次 1.2 秒，从左边外面扫到右边外面，然后歇着
-  expect(sweepAt(0, 100, 4000)).toBe(-10)
-  expect(sweepAt(600, 100, 4000)).toBe(50)
-  expect(sweepAt(2000, 100, 4000)).toBe(undefined)
-  expect(sweepAt(4600, 100, 4000)).toBe(50)
+  expect(FLASH_EVERY.low).toBe(0)
+  expect(FLASH_EVERY.medium > FLASH_EVERY.high && FLASH_EVERY.high > FLASH_EVERY.xhigh && FLASH_EVERY.xhigh > FLASH_EVERY.max).toBe(true)
+  expect(flashCenters(12345, 20, 0)).toEqual([])
+  // 20 格宽：一道光从左边外面（-3）走到右边外面（23），150 格每秒，走 26 格要 173ms
+  expect(flashCenters(1000, 20, 1000)).toEqual([-3])
+  expect(flashCenters(1100, 20, 1000)).toEqual([-3 + 0.1 * FLASH_SPEED])
+  expect(flashCenters(1500, 20, 1000)).toEqual([])
+  // 发得比走得快：几道同时在走
+  expect(flashCenters(1100, 20, 50).length).toBe(4)
 })
 
 test('a frame: blank cells over the base color, brighter around the light', async () => {
-  const words = rowWords(40, 3, [100, 50, 200], 20)
+  const words = rowWords(40, 3, [100, 50, 200], [20])
   expect(words.length).toBe(40 * 3 * 3)
   const bg = (x: number, y = 1) => words[(y * 40 + x) * 3 + 2]!
   expect(words[0]).toBe(0x20)
   expect(words[1]).toBe(0x01000000)
   expect(bg(0)).toBe((100 << 16) | (50 << 8) | 200)
-  expect(bg(20) & 0xff).toBeGreaterThan(bg(25) & 0xff)
-  expect(bg(25) & 0xff).toBeGreaterThan(200)
+  expect(bg(20) & 0xff).toBeGreaterThan(bg(22) & 0xff)
+  expect(bg(22) & 0xff).toBeGreaterThan(200)
+  expect(bg(25)).toBe(bg(0))
+  // 两道光：各亮各的
+  const two = rowWords(40, 1, [100, 50, 200], [5, 30])
+  expect(two[5 * 3 + 2]).toBe(two[30 * 3 + 2])
   expect(bg(20, 0)).toBe(bg(20, 2))
   // 没有光影：一色
-  const flat = rowWords(10, 1, [1, 2, 3], undefined)
+  const flat = rowWords(10, 1, [1, 2, 3], [])
   expect(new Set([...flat].filter((_, i) => i % 3 === 2)).size).toBe(1)
 })
 
@@ -63,7 +68,7 @@ test('cells are standard padded base64 of little-endian u32 triplets', async () 
   expect(toBase64(new Uint8Array([0x4d]))).toBe('TQ==')
   expect(toBase64(new Uint8Array([0x4d, 0x61]))).toBe('TWE=')
   expect(toBase64(new Uint8Array([0x4d, 0x61, 0x6e]))).toBe('TWFu')
-  const one = rowFrame(1, 1, [0, 0, 0], undefined)
+  const one = rowFrame(1, 1, [0, 0, 0], [])
   expect(one.length).toBe(16)
   expect(one.startsWith('IAAAAAAAAAE')).toBe(true)
 })

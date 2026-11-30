@@ -1,7 +1,7 @@
 {
   "name": "ripple",
-  "version": "0.2.0",
-  "description": "模型颜色：输入框空着时用当前模型的颜色铺满输入行（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），光影按 effort 扫过",
+  "version": "0.2.1",
+  "description": "模型颜色：输入框空着时输入行右边亮起当前模型颜色的色条（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），闪光按 effort 发",
   "types": "./types/index.d.ts",
   "author": {
     "name": "xuesinuo"

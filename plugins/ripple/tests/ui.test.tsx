@@ -42,7 +42,7 @@ async function underlay($: any) {
     requestId: 'site:underlay',
     props: { columns: 120, rows: 40, isWorking: false, view: {} },
   })
-  const box = (await ui.findAll({ type: 'Box' })).find((b: any) => b.props.position === 'absolute')
+  const box = (await ui.findAll({ type: 'Box' })).find((b: any) => b.props.position === 'absolute' && b.props.right === 0)
   const raster = await ui.find({ type: 'Raster' })
   await ui.unmount()
   return raster ? { bottom: box?.props.bottom, columns: raster.props.columns, rows: raster.props.rows, cells: raster.props.cells as string } : undefined
@@ -65,7 +65,7 @@ const firstBg = (cells: string) => {
   return (b[8]! | (b[9]! << 8) | (b[10]! << 16)).toString(16).padStart(6, '0')
 }
 
-test('an empty prompt: the input row painted in the model color, between the two rules above the status line and the hint', async ($, on) => {
+test('an empty prompt: a 20-cell bar in the model color at the right of the input row, above the bottom rule, the status line and the hint', async ($, on) => {
   const w = world('claude-opus-5-5')
   engine(on, w)
   const clock = mock.clock(on, { now: 1_000_000 })
@@ -73,9 +73,9 @@ test('an empty prompt: the input row painted in the model color, between the two
   await statusLine($, '[Opus]\nContext\nhooks\n')
   await clock.advance(100)
   const u = await underlay($)
-  // 提示行 1 行 + 状态栏 3 行：下边线从底下第 5 行起，铺下边线、输入行、上边线 3 行
-  expect(u).toEqual(expect.objectContaining({ bottom: 4, columns: 120, rows: 3 }))
-  expect(firstBg(u!.cells)).toBe('8a4fd8')
+  // 提示行 1 行 + 状态栏 3 行：下边线从底下第 5 行起，铺下边线、输入行 2 行，最右边 20 格
+  expect(u).toEqual(expect.objectContaining({ bottom: 4, columns: 20, rows: 2 }))
+  expect(firstBg(u!.cells)).toBe('5c349c')
 })
 
 test('typing hides it; emptying the box brings it back', async ($, on) => {
@@ -84,7 +84,7 @@ test('typing hides it; emptying the box brings it back', async ($, on) => {
   const clock = mock.clock(on, { now: 1_000_000 })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(100)
-  expect(firstBg((await underlay($))!.cells)).toBe('2f6fd6')
+  expect(firstBg((await underlay($))!.cells)).toBe('1f4c9a')
   await hint($, true)
   await clock.advance(100)
   expect(await underlay($)).toBe(undefined)
@@ -99,17 +99,17 @@ test('an older generation is clearly dimmer; using a newer one than known makes 
   const clock = mock.clock(on, { now: 1_000_000 })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(100)
-  expect(firstBg((await underlay($))!.cells)).toBe('5a310c')
+  expect(firstBg((await underlay($))!.cells)).toBe('412207')
   w.model = 'claude-fable-5-3'
   await clock.advance(2000)
-  expect(firstBg((await underlay($))!.cells)).toBe('e07a1f')
+  expect(firstBg((await underlay($))!.cells)).toBe('a35512')
   expect(w.store.latest).toEqual(expect.objectContaining({ fable: '5.3' }))
   w.model = 'claude-fable-5-2'
   await clock.advance(2000)
-  expect(firstBg((await underlay($))!.cells)).toBe('5a310c')
+  expect(firstBg((await underlay($))!.cells)).toBe('412207')
 })
 
-test('the light sweeps more often with higher effort, and never at low', async ($, on) => {
+test('flashes follow each other more closely with higher effort, and never at low', async ($, on) => {
   const w = world('claude-opus-5-5', 'max')
   engine(on, w)
   const clock = mock.clock(on, { now: 1_000_000 })
@@ -150,7 +150,7 @@ test('/ripple: only some families, pause in this session, off and on', async ($,
   await clock.advance(2000)
   expect(await underlay($)).toBeDefined()
   expect(await run($, 'latest haiku 6')).toBe('haiku 的最新一代记成 6.0')
-  expect(firstBg((await underlay($))!.cells)).not.toBe('2e9e5b')
+  expect(firstBg((await underlay($))!.cells)).not.toBe('1f6e40')
   expect(await run($, 'off')).toContain('已关掉')
   expect(await underlay($)).toBe(undefined)
   expect(await run($, 'on')).toContain('已打开')

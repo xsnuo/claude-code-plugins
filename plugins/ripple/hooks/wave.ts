@@ -7,10 +7,10 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 // 从低到高：绿、蓝、紫、橙
 export const FAMILIES: readonly Family[] = ['haiku', 'sonnet', 'opus', 'fable']
 export const COLORS: Record<Family, RGB> = {
-  haiku: [0x2e, 0x9e, 0x5b],
-  sonnet: [0x2f, 0x6f, 0xd6],
-  opus: [0x8a, 0x4f, 0xd8],
-  fable: [0xe0, 0x7a, 0x1f],
+  haiku: [0x1f, 0x6e, 0x40],
+  sonnet: [0x1f, 0x4c, 0x9a],
+  opus: [0x5c, 0x34, 0x9c],
+  fable: [0xa3, 0x55, 0x12],
 }
 export const NAMES: Record<Family, string> = { haiku: '绿', sonnet: '蓝', opus: '紫', fable: '橙' }
 // 各家最新一代（写插件时）。用到更新的会自动记下来，也可以用 /ripple latest 改
@@ -19,10 +19,12 @@ export const LATEST: Record<Family, string> = { haiku: '5.5', sonnet: '5.5', opu
 export const OLD_DIM = 0.4
 
 export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
-// 光影多久扫过一次（毫秒）；0 是不扫
-export const SWEEP_EVERY: Record<Effort, number> = { low: 0, medium: 6000, high: 4000, xhigh: 2500, max: 1500 }
-// 一次扫过用多久
-export const SWEEP_MS = 1200
+// 多久发出一道光（毫秒）：档位越高越密，前一道还没走完就可以发下一道；0 是不发
+export const FLASH_EVERY: Record<Effort, number> = { low: 0, medium: 2400, high: 1500, xhigh: 900, max: 500 }
+// 光走多快（列每秒），哪一档都一样
+export const FLASH_SPEED = 150
+// 光的半宽（列）
+export const FLASH_WIDTH = 3
 
 export type Model = { family?: Family; version?: string }
 
@@ -75,28 +77,31 @@ export function parseFamilies(text: string): Family[] {
   return out
 }
 
-// 光影现在扫到哪一列（中心）；不在扫的时候是 undefined。every 是多久扫一次，0 不扫
-export function sweepAt(t: number, columns: number, every: number): number | undefined {
-  if (!every) return undefined
-  const phase = t % every
-  if (phase >= SWEEP_MS) return undefined
-  const span = columns + 2 * SWEEP_WIDTH
-  return -SWEEP_WIDTH + (span * phase) / SWEEP_MS
+// 现在每道光的中心在哪一列：每 every 毫秒从左边外面发出一道，匀速走到右边外面；every 是 0 就没有
+export function flashCenters(t: number, columns: number, every: number): number[] {
+  if (!every) return []
+  const travel = ((columns + 2 * FLASH_WIDTH) / FLASH_SPEED) * 1000
+  const out: number[] = []
+  for (let start = Math.floor(t / every) * every; t - start < travel; start -= every) {
+    out.push(-FLASH_WIDTH + ((t - start) / 1000) * FLASH_SPEED)
+  }
+  return out
 }
 
-// 光影的半宽（列）
-const SWEEP_WIDTH = 10
 // 光影最亮时往白色混多少
 const GLOW = 0.6
 const DEFAULT_FG = 0x01000000
 
-// 一帧的格子：每格 [字, 前景, 背景]，字是空格，只画背景。center 是光影中心（没有就是纯色）。
-// 格子长条，光影按横向距离算，中间最亮，往两边淡下去
-export function rowWords(columns: number, rows: number, base: RGB, center: number | undefined): Uint32Array {
+// 一帧的格子：每格 [字, 前景, 背景]，字是空格，只画背景。centers 是每道光的中心（没有就是纯色）。
+// 光按横向距离算，中间最亮，往两边淡下去；几道光重叠取最亮的
+export function rowWords(columns: number, rows: number, base: RGB, centers: readonly number[]): Uint32Array {
   const words = new Uint32Array(columns * rows * 3)
   for (let x = 0; x < columns; x++) {
-    const d = center === undefined ? Infinity : Math.abs(x - center) / SWEEP_WIDTH
-    const k = d < 1 ? GLOW * (1 - d * d) * (1 - d * d) : 0
+    let k = 0
+    for (const c of centers) {
+      const d = Math.abs(x - c) / FLASH_WIDTH
+      if (d < 1) k = Math.max(k, GLOW * (1 - d * d) * (1 - d * d))
+    }
     const [r, g, b] = base.map(c => Math.round(c + (255 - c) * k))
     const bg = (r! << 16) | (g! << 8) | b!
     for (let y = 0; y < rows; y++) {
@@ -131,8 +136,8 @@ export function toBase64(bytes: Uint8Array): string {
 }
 
 // 一帧，编好给 Raster 的 cells / $.ui.blit。u32 按小端排
-export function rowFrame(columns: number, rows: number, base: RGB, center: number | undefined): string {
-  const words = rowWords(columns, rows, base, center)
+export function rowFrame(columns: number, rows: number, base: RGB, centers: readonly number[]): string {
+  const words = rowWords(columns, rows, base, centers)
   const bytes = new Uint8Array(words.length * 4)
   for (let i = 0; i < words.length; i++) {
     const w = words[i]!
