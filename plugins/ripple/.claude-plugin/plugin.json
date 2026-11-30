@@ -1,7 +1,7 @@
 {
   "name": "ripple",
-  "version": "0.1.0",
-  "description": "用错模型提醒：当前模型是你设定的模型（默认 Opus）时，输入框一带泛起动态的水波背景，一眼看出这个会话在用高级模型",
+  "version": "0.2.0",
+  "description": "模型颜色：输入框空着时用当前模型的颜色铺满输入行（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），光影按 effort 扫过",
   "types": "./types/index.d.ts",
   "author": {
     "name": "xuesinuo"

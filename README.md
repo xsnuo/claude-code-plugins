@@ -15,7 +15,7 @@ They are all for the Claude Code command line (CLI) and work on macOS, Windows a
 | [key-points](plugins/key-points/README.md) | v0.2.2 | A "📌 key points" button at the end of each reply has Claude pick the key sentences and key words, marked right in the reply |
 | [index](plugins/index/README.md) | v0.4.1 | `/index` opens a table of contents of this session on the right, one entry per turn with the prompt in short and a summary of the answer; click one to jump to that prompt; star the turns that matter |
 | [fleet](plugins/fleet/README.md) | v0.2.8 | `/fleet` lists every session of `claude agents` on the right: an asterisk mark shows running, waiting for you or done, followed by how long ago it last replied; the latest reply comes first; the unread area below lists the sessions that replied since you last opened them, and opening one takes it out |
-| [ripple](plugins/ripple/README.md) | v0.1.0 | When the current model is one you chose (Opus by default), a moving water ripple fills the background around the input box, so you see at a glance that an expensive model is on |
+| [ripple](plugins/ripple/README.md) | v0.2.0 | While the prompt is empty, the input row is filled with the current model's color (Haiku green, Sonnet blue, Opus purple, Fable orange, older generations dimmer), with a light sweeping by effort, so you see at a glance which model is on |
 
 ## About the plugins
 
@@ -84,15 +84,14 @@ With many background sessions, finding out which one is running, which one is wa
 
 [Details →](plugins/fleet/README.md)
 
-### ripple v0.1.0: wrong-model warning
+### ripple v0.2.0: model colors
 
-It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, whenever the current session's model is one you chose, a moving water ripple fills the background around the input box at the bottom of the window; switch to another model and it goes away.
+It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty the input row is filled with the current model's color; as soon as you type, it goes away.
 
-- **Works once installed**: it decides by itself when you enter a session or switch with `/model`, checking the current model every 2 seconds.
-- **Choose the models**: `/ripple models opus fable`; a model counts when its name contains one of these words. Only `opus` by default.
-- **Color and rows**: `/ripple color #2f7de1`, `/ripple rows 6`.
-- **When you mean it**: `/ripple pause` leaves the current session alone; `/ripple off` turns it off everywhere.
-- **Never in the way**: drawn under the fullscreen interface, it shows only in blank cells, with text and borders on top.
+- **The color tells the model**: from low to high, Haiku green, Sonnet blue, Opus purple, Fable orange.
+- **The shade tells the generation**: the latest generation has the full color, an older one is clearly darker; a newer generation you use is recorded by itself.
+- **The light tells the effort**: a light sweeps across the input row, more often the higher the effort, never at low.
+- **Adjustable**: `/ripple models` colors only some families, `/ripple latest` records the latest generation, `/ripple pause` leaves this session alone, `/ripple off` turns it off everywhere.
 - **Free**: no model calls, no network.
 
 Needs the fullscreen interface (`/tui fullscreen`) and Claude Code 2.1.332 or later.
@@ -109,7 +108,7 @@ Needs the fullscreen interface (`/tui fullscreen`) and Claude Code 2.1.332 or la
 | Windows | Python 3 | Install it from [python.org](https://www.python.org/downloads/) (keep the py launcher, which is ticked by default), or run `winget install Python.Python.3.13`. Afterwards `py -3 --version` should print a 3.x version |
 | Linux | Python 3 and a command that plays sound; the computer's own speech also needs espeak-ng | Debian, Ubuntu: `sudo apt install python3 pulseaudio-utils espeak-ng`; Fedora: `sudo dnf install python3 pulseaudio-utils espeak-ng` |
 
-**The buttons of aload and key-points and the entries of index are clicked with the mouse**, so Claude Code's fullscreen interface must be on: run `/tui fullscreen`, or put `"tui": "fullscreen"` in `~/.claude/settings.json`. This is Claude Code's own interface mode and has nothing to do with maximizing the window. Any terminal works. The fleet list is only for reading: it docks on the right in the fullscreen interface, and shows above the input box outside it. The ripple of ripple is drawn in the fullscreen interface only.
+**The buttons of aload and key-points and the entries of index are clicked with the mouse**, so Claude Code's fullscreen interface must be on: run `/tui fullscreen`, or put `"tui": "fullscreen"` in `~/.claude/settings.json`. This is Claude Code's own interface mode and has nothing to do with maximizing the window. Any terminal works. The fleet list is only for reading: it docks on the right in the fullscreen interface, and shows above the input box outside it. The colors of ripple are drawn in the fullscreen interface only.
 
 ## Install
 

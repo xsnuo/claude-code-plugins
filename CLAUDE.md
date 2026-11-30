@@ -35,7 +35,7 @@
 | `plugins/key-points/` | 标重点：只有插件代码（TypeScript） |
 | `plugins/index/` | 对话目录：只有插件代码（TypeScript） |
 | `plugins/fleet/` | 会话总览：只有插件代码（TypeScript） |
-| `plugins/ripple/` | 用错模型提醒：只有插件代码（TypeScript） |
+| `plugins/ripple/` | 模型颜色：只有插件代码（TypeScript） |
 | `.gitignore` | 整个仓库通用的忽略规则；每个插件的忽略规则放在各自目录下的 `.gitignore` 里 |
 | `LICENSE` | MIT 许可证，覆盖整个仓库；每个插件的 `plugin.json` 里也写了 `"license": "MIT"` |
 
@@ -286,21 +286,16 @@
 
 ### ripple
 
-**结构**：插件代码在 `hooks/register.tsx`（`/ripple` 命令和设置、定时看模型、在界面底层画水波、一帧一帧换）；认模型、读设置、算一帧这些纯逻辑在 `hooks/wave.ts`。
+**结构**：插件代码在 `hooks/register.tsx`（`/ripple` 命令和设置、定时看模型和 effort、数输入行在第几行、在界面底层画、光影换帧）；认模型和代数、定颜色、光影节奏、算一帧这些纯逻辑在 `hooks/wave.ts`。
 
-- **终端画不了主题**：`$.theme.set` 的背景、颜色只有桌面端、手机端画，终端不画（插件说明里写明）。终端上要自己在 `ui.render` 里画。
-- **水波画在 `Underlay` 里**（CC 2.1.332 有，2.1.318 还没有）：全屏界面底下、整个窗口大小的一层，只在终端的全屏界面里有；减少动态效果、读屏时不画；对话框、问题、选择列表开着时藏起来（Raster 还挂着）。
-  - 界面永远在上面：只有界面空着、没有背景色的格子才露出这一层，文字、边框、输入的内容照常；
-  - 根 Box 铺满窗口，里面一个 `position="absolute"`、`bottom={0}` 的 Box 放 Raster，占最下面 `rows` 行（默认 6，2.1.332 实测正好盖住输入框上下两条线、输入行和下面的提示行）；
-  - 拿不到输入框在第几行，所以只是铺最下面几行，行数让用户自己调；
-  - 默认匹配器只听自己插件的那一层，不用看 `e.plugin`；`e.surface` 要先判是 `terminal`，`$.ui.resolve(e)` 才有 `Raster` 的类型。
-- **动画用 Raster + `$.ui.blit`**：一格是 `[字, 前景, 背景]` 三个小端 u32，整块 base64（`wave.ts` 自己编码，不靠 `toBase64`）。字用空格、前景用终端默认（`0x01000000`），只画背景。`$.ui.blit({ requestId: 'site:underlay', key, cells })` 换一帧，不重画整棵树；尺寸变了要等重画（render 里记下 `size`）。
-  - 一秒 8 帧（125ms）：水波慢，够顺；120 列 × 6 行一帧约 11KB；
-  - 深浅只分 24 档：Raster 一次最多 1024 种颜色对；实测终端里大约 27 种；
-  - 越往上越暗（顶上一行 55%），像往远处淡下去；
-  - 连着 16 帧 blit 被拒（不在全屏了），就停到下一次 Underlay 画出来。
-- **`$` 不能存进模块变量**（CC 2.1.332 校验：`main = $` 报“$ itself is assigned”），传给函数可以。所以只在 `session.start` 起一个 125ms 的定时器 `tick($)`：每帧换水波，每 16 帧（2 秒）看一次模型。
-- **看模型用 `$.session.model()` 轮询**：不钩 `classic.PostModelSwitch`（`classic.*` 会被公司装的插件绕过，见 index 一节）。名单里的词出现在模型名里就算（不分大小写）；`/ripple pause` 记下当时的模型，换了模型就不算了。
-- **设置**（`enabled`、`words`、`color`、`rows`）存进 `$.store`，所有会话共用，`session.start` 时读；状态 `look`（`active`、`color`、`rows`）放在 atom 里，变了 Underlay 才重画。
-- **测试工具的写法**：Underlay 用 `$.ui.mount({ plugin, surface: 'terminal', component: 'Underlay', requestId: 'site:underlay', props: { columns, rows, isWorking, view } })` 画，`find({ type: 'Raster' })` 看大小；`on('ui.blit')` 接住每一帧；`on('session.model')` 扮演模型。
-- **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/ripple`、加上 `--model opus`，敲 `/ripple`；再用 pyte（`pip install pyte`，装在临时的 venv 里）把 `out.txt` 回放成屏幕，看最下面几行的格子有没有背景色（2.1.332 实测：输入行 157 格有色，水波约 27 种颜色在变）。
+- **要的效果**（用户定）：输入框空着时才画，只画输入行，不碰下面的 HUD；颜色按家族从低到高 Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙；最新一代正常色，旧一代明显暗（`OLD_DIM` 0.4）；单行看不出水波，改成一道光从左扫到右（1.2 秒），effort 越高扫得越勤（max 1.5 秒、xhigh 2.5、high 4、medium 6），low 不扫。
+- **终端画不了主题**：`$.theme.set` 的背景、颜色只有桌面端、手机端画。终端上画在 **`Underlay`**（CC 2.1.332 有，2.1.318 还没有）：全屏界面底下、整个窗口大小的一层，只在终端全屏界面里有；减少动态效果、读屏时不画；对话框、问题、选择列表开着时藏起来。界面永远在上面：只有空着、没背景色的格子才露出来，文字、边框（输入框上下的两条线）盖住它。
+- **输入行在第几行是数出来的**（拿不到输入框的位置）：从底往上，提示行 1 行（`PromptHint`）、状态栏几行（钩 `StatusLine`，数 `text` 的行数，最多 `maxRows`；`text` 为 null 时配了 `statusLine` 命令算 1 行、没配算 0）、下边线、输入行（空着时只有 1 行）。Raster 铺下边线、输入行、上边线 3 行（`bottom` = 提示行 + 状态栏行数）：两条线是边框，盖住底层，只露输入行；底下多出一行通知时，铺的是通知行、下边线、输入行，输入行照样盖住，只是通知行空格也染色。2.1.332 用户的 HUD（3 行）实测：只有输入行有色。
+- **空着才画**：钩 `PromptHint` 读 `isDraft`（提示行就是为这个重画的），不在渲染钩子里改状态，只记进模块变量，定时器下一帧发现变了再改 atom。
+- **动画用 Raster + `$.ui.blit`**：一格 `[字, 前景, 背景]` 三个小端 u32，整块 base64（`wave.ts` 自己编码）。字用空格、前景用终端默认（`0x01000000`），只画背景。定时器 50ms 一帧，只在光影扫过（和刚扫完的那一帧）时送，不扫时一帧不送；连着 40 次被拒（不在全屏了）就停到下次 Underlay 画出来。
+- **`$` 不能存进模块变量**（CC 2.1.332 校验：`main = $` 报“$ itself is assigned”），传给函数可以。所以只在 `session.start` 起一个定时器 `tick($)`，每 40 帧（2 秒）`check($)` 一次。
+- **模型和代数**：`$.session.model()` 轮询（不钩 `classic.PostModelSwitch`，`classic.*` 会被公司装的插件绕过）。`modelOf` 认 `claude-opus-5-5`、`claude-opus-4-5-20251101`、`claude-3-5-sonnet-20241022`（版本号最多两位，免得把日期当版本），只有别名（`opus`）的算最新。各家最新一代写在 `LATEST`，用上更新的自动记进 `$.store` 的 `latest`，`/ripple latest` 也能改。
+- **effort**：没有插件接口直接给。依次读环境变量 `CLAUDE_CODE_EFFORT_LEVEL`、设置的 `modelSettings.<模型 id>.effortLevel`、设置的 `effortLevel`（`$.settings.read()`，`/effort` 会存进 `modelSettings`）。只在会话里临时改的看不到。
+- **设置**（`enabled`、`families`、`latest`）存进 `$.store`，所有会话共用；`/ripple pause` 只管这个会话，换了模型就不算。状态 `look`（`active`、`color`、`bottom`）放在 atom 里，变了 Underlay 才重画。
+- **测试工具的写法**：Underlay、PromptHint、StatusLine 都用 `$.ui.mount({ plugin, surface: 'terminal', component, props })` 画；`find({ type: 'Raster' })` 看大小，`findAll({ type: 'Box' })` 找 `position: 'absolute'` 的看 `bottom`；`on('ui.blit')` 接住每一帧；`on('session.model')`、`on('settings.read')`、`on('env.get')` 扮演模型、设置、环境变量。
+- **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/ripple`、加上 `--model opus`（不加 `--setting-sources`，带上用户的 HUD 才看得出位置对不对）；再用 pyte（装在临时的 venv 里）把 `out.txt` 回放成屏幕，看哪几行的格子有背景色。

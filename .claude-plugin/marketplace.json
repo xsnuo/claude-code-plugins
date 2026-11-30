@@ -3,7 +3,7 @@
   "owner": {
     "name": "xuesinuo"
   },
-  "description": "xuesinuo 的 Claude Code 插件：会话状态灯 tag、点击朗读 aload、标重点 key-points、对话目录 index、会话总览 fleet、用错模型提醒 ripple",
+  "description": "xuesinuo 的 Claude Code 插件：会话状态灯 tag、点击朗读 aload、标重点 key-points、对话目录 index、会话总览 fleet、模型颜色 ripple",
   "plugins": [
     {
       "name": "tag",
@@ -33,7 +33,7 @@
     {
       "name": "ripple",
       "source": "./plugins/ripple",
-      "description": "用错模型提醒：当前模型是你设定的模型（默认 Opus）时，输入框一带泛起动态的水波背景，一眼看出这个会话在用高级模型"
+      "description": "模型颜色：输入框空着时用当前模型的颜色铺满输入行（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），光影按 effort 扫过"
     }
   ]
 }

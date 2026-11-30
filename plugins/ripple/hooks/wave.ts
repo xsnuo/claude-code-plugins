@@ -1,81 +1,109 @@
-// 水波的纯逻辑：认模型、读设置、算一帧。不碰 $。
+// ripple 的纯逻辑：认模型和代数、定颜色、定光影多久闪一次、算一帧。不碰 $。
 
 export type RGB = [number, number, number]
+export type Family = 'haiku' | 'sonnet' | 'opus' | 'fable'
+export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
-export const DEFAULT_WORDS = ['opus']
-export const DEFAULT_COLOR = '#2f7de1'
-export const DEFAULT_ROWS = 6
-export const MIN_ROWS = 2
-export const MAX_ROWS = 20
+// 从低到高：绿、蓝、紫、橙
+export const FAMILIES: readonly Family[] = ['haiku', 'sonnet', 'opus', 'fable']
+export const COLORS: Record<Family, RGB> = {
+  haiku: [0x2e, 0x9e, 0x5b],
+  sonnet: [0x2f, 0x6f, 0xd6],
+  opus: [0x8a, 0x4f, 0xd8],
+  fable: [0xe0, 0x7a, 0x1f],
+}
+export const NAMES: Record<Family, string> = { haiku: '绿', sonnet: '蓝', opus: '紫', fable: '橙' }
+// 各家最新一代（写插件时）。用到更新的会自动记下来，也可以用 /ripple latest 改
+export const LATEST: Record<Family, string> = { haiku: '5.5', sonnet: '5.5', opus: '5.5', fable: '5.2' }
+// 不是最新一代：颜色压到这么亮
+export const OLD_DIM = 0.4
 
-// 当前模型要不要提醒：名单里任一个词出现在模型名里就算（不分大小写），比如 opus 对得上 claude-opus-5-5
-export function isWatched(model: string, words: readonly string[]): boolean {
-  const name = model.toLowerCase()
-  return !!name && words.some(w => !!w && name.includes(w.toLowerCase()))
+export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+// 光影多久扫过一次（毫秒）；0 是不扫
+export const SWEEP_EVERY: Record<Effort, number> = { low: 0, medium: 6000, high: 4000, xhigh: 2500, max: 1500 }
+// 一次扫过用多久
+export const SWEEP_MS = 1200
+
+export type Model = { family?: Family; version?: string }
+
+// 版本 "5.5" → 505，好比大小
+export function versionRank(v: string): number {
+  const [major = 0, minor = 0] = v.split('.').map(Number)
+  return major * 100 + minor
 }
 
-// 名单：逗号、空格分开，去掉空的、重复的
-export function parseWords(text: string): string[] {
-  const out: string[] = []
-  for (const w of text.split(/[\s,，、]+/)) {
-    const word = w.trim().toLowerCase()
-    if (word && !out.includes(word)) out.push(word)
+// 模型名 → 哪一家、第几代。claude-opus-5-5、claude-opus-4-5-20251101、claude-3-5-sonnet-20241022、opus（别名，没有代数）
+export function modelOf(id: string): Model {
+  const name = id.toLowerCase()
+  const family = FAMILIES.find(f => name.includes(f))
+  if (!family) return {}
+  const now = new RegExp(`${family}-(\\d{1,2})(?!\\d)(?:[-.](\\d{1,2})(?!\\d))?`).exec(name)
+  if (now) return { family, version: `${Number(now[1])}.${Number(now[2] ?? 0)}` }
+  const old = new RegExp(`claude-(\\d+)(?:-(\\d))?-${family}`).exec(name)
+  if (old) return { family, version: `${Number(old[1])}.${Number(old[2] ?? 0)}` }
+  return { family }
+}
+
+// 是不是最新一代：认不出代数的算最新（比如只写了别名）
+export function isLatest(m: Model, latest: Record<Family, string>): boolean {
+  if (!m.family || !m.version) return true
+  return versionRank(m.version) >= versionRank(latest[m.family])
+}
+
+// 这一行的底色：这一家的颜色，不是最新一代就压暗
+export function baseColor(m: Model, latest: Record<Family, string>): RGB | undefined {
+  if (!m.family) return undefined
+  const c = COLORS[m.family]
+  return isLatest(m, latest) ? c : (c.map(v => Math.round(v * OLD_DIM)) as RGB)
+}
+
+export function effortOf(v: unknown): Effort | undefined {
+  if (typeof v === 'string') {
+    const e = v.trim().toLowerCase()
+    return (EFFORTS as readonly string[]).includes(e) ? (e as Effort) : undefined
+  }
+  return undefined
+}
+
+// 名单：逗号、空格分开；只认四家的名字
+export function parseFamilies(text: string): Family[] {
+  const out: Family[] = []
+  for (const w of text.toLowerCase().split(/[\s,，、]+/)) {
+    const f = FAMILIES.find(x => x === w)
+    if (f && !out.includes(f)) out.push(f)
   }
   return out
 }
 
-// #rrggbb（或 rrggbb、#rgb）→ [r, g, b]；读不懂是 undefined
-export function parseColor(text: string): RGB | undefined {
-  let hex = text.trim().replace(/^#/, '').toLowerCase()
-  if (/^[0-9a-f]{3}$/.test(hex)) hex = [...hex].map(c => c + c).join('')
-  if (!/^[0-9a-f]{6}$/.test(hex)) return undefined
-  return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)) as RGB
+// 光影现在扫到哪一列（中心）；不在扫的时候是 undefined。every 是多久扫一次，0 不扫
+export function sweepAt(t: number, columns: number, every: number): number | undefined {
+  if (!every) return undefined
+  const phase = t % every
+  if (phase >= SWEEP_MS) return undefined
+  const span = columns + 2 * SWEEP_WIDTH
+  return -SWEEP_WIDTH + (span * phase) / SWEEP_MS
 }
 
-export function clampRows(n: number): number {
-  return Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.round(n)))
-}
-
-// 深浅分成这么多档：Raster 一次最多画 1024 种颜色，档数少也省得终端换色
-const LEVELS = 24
-// 终端自己的前景色
+// 光影的半宽（列）
+const SWEEP_WIDTH = 10
+// 光影最亮时往白色混多少
+const GLOW = 0.6
 const DEFAULT_FG = 0x01000000
 
-const mix = (a: number, b: number, k: number) => a + (b - a) * k
-
-// 水波最深、最亮两头的颜色：最深是这个颜色压暗，最亮是它提亮一点
-function ends(base: RGB): [RGB, RGB] {
-  const dark = base.map(c => c * 0.3) as RGB
-  const light = base.map(c => Math.min(255, c * 0.85 + 38)) as RGB
-  return [dark, light]
-}
-
-// 一格的亮度（0 到 1）：两道横着走的波，加一圈从底下往外扩的涟漪，涟漪的中心左右慢慢飘。
-// 格子是长条的（高大约是宽的两倍），纵向按两格算，水波才是圆的。t 是秒
-export function waveAt(x: number, y: number, columns: number, rows: number, t: number): number {
-  const X = x
-  const Y = (rows - 1 - y) * 2
-  const w1 = Math.sin(X * 0.16 + t * 0.9)
-  const w2 = Math.sin(X * 0.05 - Y * 0.35 + t * 1.3)
-  const cx = columns * (0.5 + 0.4 * Math.sin(t * 0.11))
-  const w3 = Math.sin(Math.hypot(X - cx, Y + 2) * 0.28 - t * 2)
-  const v = (0.45 * w1 + 0.25 * w2 + 0.45 * w3) / 1.15
-  return Math.min(1, Math.max(0, (v + 1) / 2))
-}
-
-// 一帧的格子：每格是 [字, 前景色, 背景色]，字是空格，只画背景。越往上越暗一点，像水面往远处淡下去
-export function rippleWords(columns: number, rows: number, t: number, base: RGB): Uint32Array {
-  const [dark, light] = ends(base)
+// 一帧的格子：每格 [字, 前景, 背景]，字是空格，只画背景。center 是光影中心（没有就是纯色）。
+// 格子长条，光影按横向距离算，中间最亮，往两边淡下去
+export function rowWords(columns: number, rows: number, base: RGB, center: number | undefined): Uint32Array {
   const words = new Uint32Array(columns * rows * 3)
-  for (let y = 0; y < rows; y++) {
-    const fade = rows > 1 ? 0.55 + 0.45 * (y / (rows - 1)) : 1
-    for (let x = 0; x < columns; x++) {
-      const k = Math.round(waveAt(x, y, columns, rows, t) * (LEVELS - 1)) / (LEVELS - 1)
-      const [r, g, b] = [0, 1, 2].map(i => Math.round(mix(dark[i]!, light[i]!, k) * fade))
+  for (let x = 0; x < columns; x++) {
+    const d = center === undefined ? Infinity : Math.abs(x - center) / SWEEP_WIDTH
+    const k = d < 1 ? GLOW * (1 - d * d) * (1 - d * d) : 0
+    const [r, g, b] = base.map(c => Math.round(c + (255 - c) * k))
+    const bg = (r! << 16) | (g! << 8) | b!
+    for (let y = 0; y < rows; y++) {
       const at = (y * columns + x) * 3
       words[at] = 0x20
       words[at + 1] = DEFAULT_FG
-      words[at + 2] = (r! << 16) | (g! << 8) | b!
+      words[at + 2] = bg
     }
   }
   return words
@@ -102,9 +130,9 @@ export function toBase64(bytes: Uint8Array): string {
   return out
 }
 
-// 一帧，编好给 Raster 的 cells / $.ui.blit。u32 按小端排（和终端一样，各平台的 JS 引擎都是小端）
-export function rippleFrame(columns: number, rows: number, t: number, base: RGB): string {
-  const words = rippleWords(columns, rows, t, base)
+// 一帧，编好给 Raster 的 cells / $.ui.blit。u32 按小端排
+export function rowFrame(columns: number, rows: number, base: RGB, center: number | undefined): string {
+  const words = rowWords(columns, rows, base, center)
   const bytes = new Uint8Array(words.length * 4)
   for (let i = 0; i < words.length; i++) {
     const w = words[i]!
@@ -114,4 +142,11 @@ export function rippleFrame(columns: number, rows: number, t: number, base: RGB)
     bytes[i * 4 + 3] = (w >>> 24) & 0xff
   }
   return toBase64(bytes)
+}
+
+// 状态栏占几行：命令的输出有几行（最多 maxRows）；没输出时，配了命令的占一行，没配的不占
+export function statusRows(text: string | null, maxRows: number, hasCommand: boolean): number {
+  if (text === null) return hasCommand ? Math.min(1, maxRows) : 0
+  const lines = text.replace(/\n+$/, '').split('\n').length
+  return Math.min(lines, maxRows)
 }
