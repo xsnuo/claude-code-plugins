@@ -22,7 +22,7 @@ export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'ma
 // 多久发出一道光（毫秒）：档位越高越密，前一道还没走完就可以发下一道；0 是不发
 export const FLASH_EVERY: Record<Effort, number> = { low: 0, medium: 2400, high: 1500, xhigh: 900, max: 500 }
 // 光走多快（列每秒），哪一档都一样
-export const FLASH_SPEED = 150
+export const FLASH_SPEED = 40
 // 光的半宽（列）
 export const FLASH_WIDTH = 3
 
@@ -57,6 +57,24 @@ export function baseColor(m: Model, latest: Record<Family, string>): RGB | undef
   if (!m.family) return undefined
   const c = COLORS[m.family]
   return isLatest(m, latest) ? c : (c.map(v => Math.round(v * OLD_DIM)) as RGB)
+}
+
+// 设置里这个模型的 effort：modelSettings 的键是模型 id，会话报的模型名可能多带 [1m] 这类后缀，或者只是前缀对得上；
+// 先找这个模型自己的，没有再用设置里的 effortLevel。from 说是从哪儿来的
+export function settingsEffort(settings: Record<string, unknown>, model: string): { effort?: Effort; from: string } {
+  const per = (settings.modelSettings ?? {}) as Record<string, { effortLevel?: unknown } | undefined>
+  const id = model.toLowerCase().replace(/\[[^\]]*\]$/, '').trim()
+  const keys = Object.keys(per).filter(k => {
+    const key = k.toLowerCase()
+    return key === id || id.startsWith(`${key}-`) || key.startsWith(`${id}-`)
+  })
+  keys.sort((a, b) => (a.toLowerCase() === id ? -1 : b.toLowerCase() === id ? 1 : b.length - a.length))
+  for (const k of keys) {
+    const e = effortOf(per[k]?.effortLevel)
+    if (e) return { effort: e, from: `设置里 ${k} 的 effortLevel` }
+  }
+  const all = effortOf(settings.effortLevel)
+  return all ? { effort: all, from: '设置里的 effortLevel' } : { from: '设置里没有' }
 }
 
 export function effortOf(v: unknown): Effort | undefined {

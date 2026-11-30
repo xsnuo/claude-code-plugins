@@ -1,8 +1,8 @@
-# ripple v0.2.1: model colors
+# ripple v0.2.2: model colors
 
 English | [简体中文](README.zh-CN.md) · [← Back to the plugin list](../../README.md)
 
-It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty a bar in the current model's color (up to 20 cells) lights up at the right end of the input row, so you can tell at a glance which model, which generation and how much effort this session uses; as soon as you type, the bar goes away and stays out of your way. The colors are on the dark side, easy on the eyes.
+It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty a bar in the current model's color (up to 20 cells) lights up at the left end of the input row, so you can tell at a glance which model, which generation and how much effort this session uses; as soon as you type, the bar goes away and stays out of your way. The colors are on the dark side, easy on the eyes.
 
 | Model | Color |
 |---|---|
@@ -12,7 +12,7 @@ It is easy to end up on an expensive model by accident and only notice after a g
 | Fable | orange |
 
 - **Shade tells the generation**: the latest generation (when this was written: Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5) has the full color; an older one is clearly darker. When you use a newer generation than it knows, the plugin records it as the latest by itself.
-- **The flashes tell the effort**: flashes cross the bar from left to right, all at the same speed. The higher the effort, the closer they follow each other: one every 0.5 seconds at max, 0.9 at xhigh, 1.5 at high, 2.4 at medium, none at low. The next one may start before the last has finished.
+- **The flashes tell the effort**: flashes cross the bar from left to right, all at the same speed (40 cells a second, about 0.65 seconds across the 20-cell bar). The higher the effort, the closer they follow each other: one every 0.5 seconds at max, 0.9 at xhigh, 1.5 at high, 2.4 at medium, none at low. The next one may start before the last has finished.
 
 ## Install
 
@@ -35,7 +35,11 @@ The settings are kept on this machine and shared by every session (`pause` cover
 
 ### Where the effort comes from
 
-In this order: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable; this model's `modelSettings.<model>.effortLevel` in the settings (such as `~/.claude/settings.json`); `effortLevel` in the settings. With none of them (for example a model without effort), there are no flashes.
+Two places, whichever changed last:
+- **The settings**: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable; or this model's `modelSettings.<model>.effortLevel` in the settings (where `/effort` saves it; a model name with an extra suffix such as `[1m]` is still matched); failing that, `effortLevel` in the settings;
+- **What was really sent**: the effort of this session's latest request to the model. An effort changed for this session alone, without being saved to the settings, is followed after one request.
+
+With none of them (for example a model without effort), there are no flashes. `/ripple` tells where the current effort came from.
 
 ## Requirements
 
@@ -51,8 +55,8 @@ No model calls, no network, nothing to pay.
 
 - **Fullscreen only.** Only the fullscreen interface has the layer underneath; Claude Code also leaves it out when reduced motion is on or a screen reader is running. It hides while a dialog, a question or a picker is open.
 - **The input row is found by counting.** The plugin cannot learn which row the input box is on, so it counts up from the bottom: the hint line, the status line's rows (counted from its output), the bottom rule, and the input row above it. When a notice sometimes adds a row down there, the bar lands at the right end of the notice row until the notice goes away.
+- **Grey hint text in the prompt covers the bar.** Text on screen always stays on top of the bar, so when an empty prompt shows a "Try …" hint or a suggestion, the left 20 cells are mostly taken by its letters and the color only shows between them.
 - **A change of model or effort shows up to 2 seconds late.**
-- **The effort is read from the environment and the settings only.** An effort changed for this session alone, without being saved to the settings, is not seen.
 - **Models are recognized by name.** When the name `/model` shows has no version (just `opus`, say), it counts as the latest generation.
 
 ## Development

@@ -15,7 +15,7 @@ They are all for the Claude Code command line (CLI) and work on macOS, Windows a
 | [key-points](plugins/key-points/README.md) | v0.2.2 | A "📌 key points" button at the end of each reply has Claude pick the key sentences and key words, marked right in the reply |
 | [index](plugins/index/README.md) | v0.4.1 | `/index` opens a table of contents of this session on the right, one entry per turn with the prompt in short and a summary of the answer; click one to jump to that prompt; star the turns that matter |
 | [fleet](plugins/fleet/README.md) | v0.2.8 | `/fleet` lists every session of `claude agents` on the right: an asterisk mark shows running, waiting for you or done, followed by how long ago it last replied; the latest reply comes first; the unread area below lists the sessions that replied since you last opened them, and opening one takes it out |
-| [ripple](plugins/ripple/README.md) | v0.2.1 | While the prompt is empty, a bar in the current model's color lights up at the right of the input row (Haiku green, Sonnet blue, Opus purple, Fable orange, older generations dimmer), with flashes by effort, so you see at a glance which model is on |
+| [ripple](plugins/ripple/README.md) | v0.2.2 | While the prompt is empty, a bar in the current model's color lights up at the left of the input row (Haiku green, Sonnet blue, Opus purple, Fable orange, older generations dimmer), with flashes by effort, so you see at a glance which model is on |
 
 ## About the plugins
 
@@ -84,9 +84,9 @@ With many background sessions, finding out which one is running, which one is wa
 
 [Details →](plugins/fleet/README.md)
 
-### ripple v0.2.1: model colors
+### ripple v0.2.2: model colors
 
-It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty a bar in the current model's color (up to 20 cells) lights up at the right of the input row; as soon as you type, it goes away.
+It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty a bar in the current model's color (up to 20 cells) lights up at the left of the input row; as soon as you type, it goes away.
 
 - **The color tells the model**: from low to high, Haiku green, Sonnet blue, Opus purple, Fable orange.
 - **The shade tells the generation**: the latest generation has the full color, an older one is clearly darker; a newer generation you use is recorded by itself.

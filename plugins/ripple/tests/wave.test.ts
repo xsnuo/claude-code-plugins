@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { COLORS, LATEST, OLD_DIM, FLASH_EVERY, FLASH_SPEED, baseColor, effortOf, isLatest, modelOf, parseFamilies, rowFrame, flashCenters, rowWords, statusRows, toBase64 } from '../hooks/wave'
+import { COLORS, LATEST, OLD_DIM, FLASH_EVERY, FLASH_SPEED, baseColor, effortOf, isLatest, modelOf, parseFamilies, rowFrame, flashCenters, rowWords, settingsEffort, statusRows, toBase64 } from '../hooks/wave'
 
 test('model names: which family, which generation', async () => {
   expect(modelOf('claude-opus-5-5')).toEqual({ family: 'opus', version: '5.5' })
@@ -30,12 +30,13 @@ test('effort sets how close the flashes follow each other: the higher, the close
   expect(FLASH_EVERY.low).toBe(0)
   expect(FLASH_EVERY.medium > FLASH_EVERY.high && FLASH_EVERY.high > FLASH_EVERY.xhigh && FLASH_EVERY.xhigh > FLASH_EVERY.max).toBe(true)
   expect(flashCenters(12345, 20, 0)).toEqual([])
-  // 20 格宽：一道光从左边外面（-3）走到右边外面（23），150 格每秒，走 26 格要 173ms
+  // 20 格宽：一道光从左边外面（-3）走到右边外面（23），40 格每秒，走 26 格要 650ms
+  expect(FLASH_SPEED).toBe(40)
   expect(flashCenters(1000, 20, 1000)).toEqual([-3])
-  expect(flashCenters(1100, 20, 1000)).toEqual([-3 + 0.1 * FLASH_SPEED])
-  expect(flashCenters(1500, 20, 1000)).toEqual([])
+  expect(flashCenters(1100, 20, 1000)).toEqual([1])
+  expect(flashCenters(1700, 20, 1000)).toEqual([])
   // 发得比走得快：几道同时在走
-  expect(flashCenters(1100, 20, 50).length).toBe(4)
+  expect(flashCenters(1100, 20, 300)).toEqual([5, 17])
 })
 
 test('a frame: blank cells over the base color, brighter around the light', async () => {
@@ -71,4 +72,13 @@ test('cells are standard padded base64 of little-endian u32 triplets', async () 
   const one = rowFrame(1, 1, [0, 0, 0], [])
   expect(one.length).toBe(16)
   expect(one.startsWith('IAAAAAAAAAE')).toBe(true)
+})
+
+test('effort in the settings: this model first, even with a [1m] suffix or a longer id, then the general one', async () => {
+  const settings = { effortLevel: 'xhigh', modelSettings: { 'claude-opus-5-5': { effortLevel: 'medium' }, 'claude-opus-5': { effortLevel: 'low' } } }
+  expect(settingsEffort(settings, 'claude-opus-5-5')).toEqual({ effort: 'medium', from: '设置里 claude-opus-5-5 的 effortLevel' })
+  expect(settingsEffort(settings, 'claude-opus-5-5[1m]').effort).toBe('medium')
+  expect(settingsEffort(settings, 'claude-opus-5-5-20261101').effort).toBe('medium')
+  expect(settingsEffort(settings, 'claude-sonnet-5-5')).toEqual({ effort: 'xhigh', from: '设置里的 effortLevel' })
+  expect(settingsEffort({}, 'claude-sonnet-5-5')).toEqual({ from: '设置里没有' })
 })

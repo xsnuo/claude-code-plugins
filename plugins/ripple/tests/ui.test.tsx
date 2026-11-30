@@ -42,7 +42,7 @@ async function underlay($: any) {
     requestId: 'site:underlay',
     props: { columns: 120, rows: 40, isWorking: false, view: {} },
   })
-  const box = (await ui.findAll({ type: 'Box' })).find((b: any) => b.props.position === 'absolute' && b.props.right === 0)
+  const box = (await ui.findAll({ type: 'Box' })).find((b: any) => b.props.position === 'absolute' && b.props.left === 0)
   const raster = await ui.find({ type: 'Raster' })
   await ui.unmount()
   return raster ? { bottom: box?.props.bottom, columns: raster.props.columns, rows: raster.props.rows, cells: raster.props.cells as string } : undefined
@@ -65,7 +65,7 @@ const firstBg = (cells: string) => {
   return (b[8]! | (b[9]! << 8) | (b[10]! << 16)).toString(16).padStart(6, '0')
 }
 
-test('an empty prompt: a 20-cell bar in the model color at the right of the input row, above the bottom rule, the status line and the hint', async ($, on) => {
+test('an empty prompt: a 20-cell bar in the model color at the left of the input row, above the bottom rule, the status line and the hint', async ($, on) => {
   const w = world('claude-opus-5-5')
   engine(on, w)
   const clock = mock.clock(on, { now: 1_000_000 })
@@ -73,7 +73,7 @@ test('an empty prompt: a 20-cell bar in the model color at the right of the inpu
   await statusLine($, '[Opus]\nContext\nhooks\n')
   await clock.advance(100)
   const u = await underlay($)
-  // 提示行 1 行 + 状态栏 3 行：下边线从底下第 5 行起，铺下边线、输入行 2 行，最右边 20 格
+  // 提示行 1 行 + 状态栏 3 行：下边线从底下第 5 行起，铺下边线、输入行 2 行，最左边 20 格
   expect(u).toEqual(expect.objectContaining({ bottom: 4, columns: 20, rows: 2 }))
   expect(firstBg(u!.cells)).toBe('5c349c')
 })
