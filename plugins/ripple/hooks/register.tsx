@@ -3,7 +3,7 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { RpLook } from '../types'
 
-import type { Effort, Family } from './wave'
+import type { Effort, EffortSource, Family } from './wave'
 import {
   FAMILIES,
   LATEST,
@@ -16,6 +16,8 @@ import {
   parseFamilies,
   rowFrame,
   settingsEffort,
+  effortInText,
+  pickEffort,
   statusRows,
   flashCenters,
   versionRank,
@@ -67,10 +69,10 @@ let pausedFor = ''
 let model = ''
 let effort: Effort | undefined
 let effortFrom = ''
-// 设置里读到的 effort，和它上次变的时刻（第一次读到算 0：比不过真发出去的）
-let fromSettings: { effort?: Effort; from: string; at: number } = { from: '', at: 0 }
-// 主对话最近一次请求带的 effort
-let fromStep: { effort?: Effort; model: string; at: number } = { model: '', at: 0 }
+let lastModel = ''
+// effort 的几处来源，各记它上次变的时刻；取最近变过的（一样新时按 EFFORT_SOURCES 的先后）
+let sources: Record<string, EffortSource> = {}
+const EFFORT_SOURCES = ['welcome', 'status', 'step', 'settings']
 let base: [number, number, number] | undefined
 let isDraft = false
 let status = { text: null as string | null, maxRows: 0 }
@@ -111,9 +113,17 @@ async function save($: $, key: string, value: unknown) {
   }
 }
 
-// effort 有两处来源，用最近变过的那个：
-// - 设置：环境变量 CLAUDE_CODE_EFFORT_LEVEL，或设置里这个模型的 effortLevel、设置里的 effortLevel（/effort 会存进设置）；
-// - 真发出去的：主对话每次请求模型时带的 effort（turn.step），只在这个会话里临时改、没存进设置的也算得上
+// effort 没有插件接口直接给，几处来源取最近变过的：
+// - welcome：开场标志里写的“Opus 5.5 with high effort”，会话里 /effort、shift+↑↓ 改了它跟着重画（标志在屏幕上时）；
+// - status：状态栏输出里写的（比如 claude-hud 的“◑ high”）；
+// - step：主对话每次请求模型时真带的（turn.step）；
+// - settings：环境变量 CLAUDE_CODE_EFFORT_LEVEL，或设置里这个模型的 effortLevel、设置里的 effortLevel。
+//   shift+↑↓ 只改这个会话、不存进设置，所以设置第一次读到的算最旧（时刻 0），比不过别的
+function note(name: string, effort: Effort | undefined, from: string, at: number) {
+  const old = sources[name]
+  if (!old || old.effort !== effort) sources = { ...sources, [name]: { effort, at, from } }
+}
+
 async function readEffort($: $, id: string): Promise<void> {
   let next: { effort?: Effort; from: string }
   const env = effortOf(await $.env.get('CLAUDE_CODE_EFFORT_LEVEL').catch(() => undefined))
@@ -127,12 +137,10 @@ async function readEffort($: $, id: string): Promise<void> {
       next = { from: '读不到设置' }
     }
   }
-  const now = await $.clock.now()
-  if (next.effort !== fromSettings.effort) fromSettings = { ...next, at: now }
-  else fromSettings = { ...fromSettings, from: next.from }
-  const useStep = fromStep.effort && fromStep.model === id && fromStep.at > fromSettings.at
-  effort = useStep ? fromStep.effort : fromSettings.effort
-  effortFrom = useStep ? '这个会话上一次请求模型时带的' : fromSettings.from
+  note('settings', next.effort, next.from, sources.settings ? await $.clock.now() : 0)
+  const best = pickEffort(sources, EFFORT_SOURCES)
+  effort = best?.effort
+  effortFrom = best?.from ?? next.from
 }
 
 // 看一眼模型、effort，重算样子
@@ -143,6 +151,12 @@ async function check($: $) {
     // 拿不到：照上次的
   }
   if (pausedFor && model !== pausedFor) pausedFor = ''
+  // 换了模型：上一个模型请求时带的 effort 不算了
+  if (lastModel !== model) {
+    lastModel = model
+    const { step: _step, ...rest } = sources
+    sources = rest
+  }
   await readEffort($, model)
   const m = modelOf(model)
   // 用上了比记下的更新的一代：记下来，以后它就是最新一代
@@ -274,8 +288,8 @@ export const register: Register = on => {
   model = ''
   effort = undefined
   effortFrom = ''
-  fromSettings = { from: '', at: 0 }
-  fromStep = { model: '', at: 0 }
+  sources = {}
+  lastModel = ''
   base = undefined
   isDraft = false
   status = { text: null, maxRows: 0 }
@@ -308,7 +322,7 @@ export const register: Register = on => {
   // 主对话真发出去的 effort
   on('turn.step', async function* ($, e, next) {
     const level = effortOf(e.effort)
-    if (!e.agentId && level) fromStep = { effort: level, model, at: await $.clock.now() }
+    if (!e.agentId && level) note('step', level, '这个会话上一次请求模型时带的', await $.clock.now())
     return yield* next(e)
   })
 
@@ -319,8 +333,17 @@ export const register: Register = on => {
   })
 
   // 状态栏占几行：数它的输出
-  on('ui.render', { component: 'StatusLine' }, ($, e, next) => {
+  on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     status = { text: e.props.text, maxRows: e.props.maxRows }
+    const level = effortInText(e.props.text)
+    if (level) note('status', level, '状态栏里写的', await $.clock.now())
+    return next(e)
+  })
+
+  // 开场标志里写着“… with high effort”
+  on('ui.render', { component: 'Welcome' }, async ($, e, next) => {
+    const level = /effort/i.test(e.props.model) ? effortInText(e.props.model) : undefined
+    if (e.props.isLive && level) note('welcome', level, '开场标志里写的', await $.clock.now())
     return next(e)
   })
 

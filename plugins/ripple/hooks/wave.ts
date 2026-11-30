@@ -77,6 +77,23 @@ export function settingsEffort(settings: Record<string, unknown>, model: string)
   return all ? { effort: all, from: '设置里的 effortLevel' } : { from: '设置里没有' }
 }
 
+// 文字里写的 effort：开场标志里的“Opus 5.5 with high effort”、状态栏里的“◑ high”
+export function effortInText(text: string | null | undefined): Effort | undefined {
+  const m = /\b(xhigh|max|medium|high|low)\b/i.exec(text ?? '')
+  return m ? (m[1]!.toLowerCase() as Effort) : undefined
+}
+
+// 几处来源里取最近变过的那个；一样新时按 names 的先后
+export type EffortSource = { effort?: Effort; at: number; from: string }
+export function pickEffort(sources: Record<string, EffortSource>, names: readonly string[]): EffortSource | undefined {
+  let best: EffortSource | undefined
+  for (const n of names) {
+    const s = sources[n]
+    if (s?.effort && (!best || s.at > best.at)) best = s
+  }
+  return best
+}
+
 export function effortOf(v: unknown): Effort | undefined {
   if (typeof v === 'string') {
     const e = v.trim().toLowerCase()

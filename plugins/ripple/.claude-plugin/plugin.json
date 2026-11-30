@@ -1,6 +1,6 @@
 {
   "name": "ripple",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "模型颜色：输入框空着时输入行左边亮起当前模型颜色的色条（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），闪光按 effort 发",
   "types": "./types/index.d.ts",
   "author": {

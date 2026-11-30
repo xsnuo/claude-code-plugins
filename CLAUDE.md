@@ -295,7 +295,12 @@
 - **动画用 Raster + `$.ui.blit`**：一格 `[字, 前景, 背景]` 三个小端 u32，整块 base64（`wave.ts` 自己编码）。字用空格、前景用终端默认（`0x01000000`），只画背景。定时器 25ms 一帧，只在有光在走（和刚走完的那一帧）时送，没有光时一帧不送；连着 80 次被拒（不在全屏了）就停到下次 Underlay 画出来。
 - **`$` 不能存进模块变量**（CC 2.1.332 校验：`main = $` 报“$ itself is assigned”），传给函数可以。所以只在 `session.start` 起一个定时器 `tick($)`，每 80 帧（2 秒）`check($)` 一次。
 - **模型和代数**：`$.session.model()` 轮询（不钩 `classic.PostModelSwitch`，`classic.*` 会被公司装的插件绕过）。`modelOf` 认 `claude-opus-5-5`、`claude-opus-4-5-20251101`、`claude-3-5-sonnet-20241022`（版本号最多两位，免得把日期当版本），只有别名（`opus`）的算最新。各家最新一代写在 `LATEST`，用上更新的自动记进 `$.store` 的 `latest`，`/ripple latest` 也能改。
-- **effort**：没有插件接口直接给，两处取最近变过的：设置（环境变量 `CLAUDE_CODE_EFFORT_LEVEL`，或 `$.settings.read()` 的 `modelSettings.<模型 id>.effortLevel`——`/effort` 存在这里，2.1.332 实测——再没有用 `effortLevel`；模型名带 `[1m]` 后缀、或长短不一时按前缀对，`wave.ts` 的 `settingsEffort`）；主对话 `turn.step` 带的 effort（钩子必须是 `async function*`，`return yield* next(e)`，校验会查）。设置里读到的第一次不算“变过”，比不过真发出去的。`/ripple` 写出 effort 从哪儿来。
+- **effort**：没有插件接口直接给，四处来源各记上次变的时刻，取最近变过的（一样新时按 welcome、status、step、settings 的先后，`pickEffort`）：
+  - welcome：钩 `Welcome` 渲染，`e.props.model` 写着“Opus 5.5 with high effort”，`/effort`、`shift+↑↓`（`chat:increaseEffort`/`decreaseEffort`）改了它重画（标志在屏幕上时）；
+  - status：`StatusLine` 的 `text` 里写着 effort 的（claude-hud 的“◑ high”），`effortInText` 认 xhigh、max、medium、high、low；
+  - step：主对话 `turn.step` 带的 effort（钩子必须是 `async function*`，`return yield* next(e)`，校验会查）；换了模型就作废；
+  - settings：环境变量 `CLAUDE_CODE_EFFORT_LEVEL`，或 `$.settings.read()` 的 `modelSettings.<模型 id>.effortLevel`（`/effort` 存在这里），再没有用 `effortLevel`；模型名带 `[1m]` 后缀、长短不一时按前缀对（`settingsEffort`）。第一次读到的时刻记 0，比不过别的；
+  - 2.1.332 实测：`shift+↑↓` 只改会话里的 effort，不写设置；状态栏（claude-hud）和开场标志马上跟着变，插件跟着变。`/ripple` 写出 effort 从哪儿来。
 - **设置**（`enabled`、`families`、`latest`）存进 `$.store`，所有会话共用；`/ripple pause` 只管这个会话，换了模型就不算。状态 `look`（`active`、`color`、`bottom`）放在 atom 里，变了 Underlay 才重画。
 - **测试工具的写法**：Underlay、PromptHint、StatusLine 都用 `$.ui.mount({ plugin, surface: 'terminal', component, props })` 画；`find({ type: 'Raster' })` 看大小，`findAll({ type: 'Box' })` 找 `position: 'absolute'` 的看 `bottom`；`on('ui.blit')` 接住每一帧；`on('session.model')`、`on('settings.read')`、`on('env.get')` 扮演模型、设置、环境变量。
 - **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/ripple`、加上 `--model opus`（不加 `--setting-sources`，带上用户的 HUD 才看得出位置对不对）；再用 pyte（装在临时的 venv 里）把 `out.txt` 回放成屏幕，看哪几行的格子有背景色。

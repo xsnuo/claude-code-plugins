@@ -1,4 +1,4 @@
-# ripple v0.2.2：模型颜色
+# ripple v0.2.3：模型颜色
 
 [English](README.md) | 简体中文 · [← 返回插件列表](../../README.zh-CN.md)
 
@@ -35,9 +35,11 @@
 
 ### effort 从哪里来
 
-两处，用最近变过的那个：
-- **设置**：环境变量 `CLAUDE_CODE_EFFORT_LEVEL`；或者设置里这个模型的 `modelSettings.<模型>.effortLevel`（`/effort` 会存在这里；模型名多带 `[1m]` 这类后缀也认得出）；再没有就用设置里的 `effortLevel`；
-- **真发出去的**：这个会话上一次请求模型时带的 effort。只在这个会话里临时改、没存进设置的，问过一次模型以后也跟得上。
+Claude Code 没有直接告诉插件 effort，插件从几处看，用最近变过的那个：
+- **开场标志**：会话最上面写着“Opus 5.5 with high effort”，用 `/effort` 或 `shift+↑`、`shift+↓` 改了，它跟着变（标志在屏幕上时）；
+- **状态栏**：状态栏输出里写着 effort 的（比如 claude-hud 的“◑ high”），跟着它变；
+- **真发出去的**：这个会话上一次请求模型时带的 effort；
+- **设置**：环境变量 `CLAUDE_CODE_EFFORT_LEVEL`；或者设置里这个模型的 `modelSettings.<模型>.effortLevel`（`/effort` 会存在这里，`shift+↑↓` 不存）；再没有就用设置里的 `effortLevel`。
 
 都没有（比如模型不支持 effort）就不发光。`/ripple` 会写出现在的 effort 是从哪儿来的。
 

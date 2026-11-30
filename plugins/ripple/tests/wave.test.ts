@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { COLORS, LATEST, OLD_DIM, FLASH_EVERY, FLASH_SPEED, baseColor, effortOf, isLatest, modelOf, parseFamilies, rowFrame, flashCenters, rowWords, settingsEffort, statusRows, toBase64 } from '../hooks/wave'
+import { COLORS, LATEST, OLD_DIM, FLASH_EVERY, FLASH_SPEED, baseColor, effortOf, isLatest, modelOf, parseFamilies, rowFrame, effortInText, flashCenters, pickEffort, rowWords, settingsEffort, statusRows, toBase64 } from '../hooks/wave'
 
 test('model names: which family, which generation', async () => {
   expect(modelOf('claude-opus-5-5')).toEqual({ family: 'opus', version: '5.5' })
@@ -81,4 +81,19 @@ test('effort in the settings: this model first, even with a [1m] suffix or a lon
   expect(settingsEffort(settings, 'claude-opus-5-5-20261101').effort).toBe('medium')
   expect(settingsEffort(settings, 'claude-sonnet-5-5')).toEqual({ effort: 'xhigh', from: '设置里的 effortLevel' })
   expect(settingsEffort({}, 'claude-sonnet-5-5')).toEqual({ from: '设置里没有' })
+})
+
+test('effort written in the logo or the status line, and the source that changed last wins', async () => {
+  expect(effortInText('Opus 5.5 with high effort')).toBe('high')
+  expect(effortInText('[Opus 5.5 ◕ xhigh] │ repo')).toBe('xhigh')
+  expect(effortInText('Context ░░ 0% · workflow')).toBe(undefined)
+  expect(effortInText(null)).toBe(undefined)
+  const sources = {
+    settings: { effort: 'medium' as const, at: 0, from: 'settings' },
+    status: { effort: 'xhigh' as const, at: 5, from: 'status' },
+    step: { effort: 'high' as const, at: 9, from: 'step' },
+  }
+  expect(pickEffort(sources, ['welcome', 'status', 'step', 'settings'])?.from).toBe('step')
+  expect(pickEffort({ ...sources, step: { ...sources.step, at: 5 } }, ['welcome', 'status', 'step', 'settings'])?.from).toBe('status')
+  expect(pickEffort({}, ['settings'])).toBe(undefined)
 })

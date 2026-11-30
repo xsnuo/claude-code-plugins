@@ -1,4 +1,4 @@
-# ripple v0.2.2: model colors
+# ripple v0.2.3: model colors
 
 English | [简体中文](README.zh-CN.md) · [← Back to the plugin list](../../README.md)
 
@@ -35,9 +35,11 @@ The settings are kept on this machine and shared by every session (`pause` cover
 
 ### Where the effort comes from
 
-Two places, whichever changed last:
-- **The settings**: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable; or this model's `modelSettings.<model>.effortLevel` in the settings (where `/effort` saves it; a model name with an extra suffix such as `[1m]` is still matched); failing that, `effortLevel` in the settings;
-- **What was really sent**: the effort of this session's latest request to the model. An effort changed for this session alone, without being saved to the settings, is followed after one request.
+Claude Code does not hand plugins the effort, so the plugin looks in several places and uses whichever changed last:
+- **The logo**: the top of the session says "Opus 5.5 with high effort", and follows `/effort`, `shift+↑` and `shift+↓` (while the logo is on screen);
+- **The status line**: when its output names the effort (claude-hud's "◑ high", say), it follows that;
+- **What was really sent**: the effort of this session's latest request to the model;
+- **The settings**: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable; or this model's `modelSettings.<model>.effortLevel` in the settings (where `/effort` saves it; `shift+↑↓` does not); failing that, `effortLevel` in the settings.
 
 With none of them (for example a model without effort), there are no flashes. `/ripple` tells where the current effort came from.
 
