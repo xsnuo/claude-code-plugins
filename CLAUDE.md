@@ -35,7 +35,6 @@
 | `plugins/key-points/` | 标重点：只有插件代码（TypeScript） |
 | `plugins/index/` | 对话目录：只有插件代码（TypeScript） |
 | `plugins/fleet/` | 会话总览：只有插件代码（TypeScript） |
-| `plugins/ripple/` | 模型颜色：只有插件代码（TypeScript） |
 | `.gitignore` | 整个仓库通用的忽略规则；每个插件的忽略规则放在各自目录下的 `.gitignore` 里 |
 | `LICENSE` | MIT 许可证，覆盖整个仓库；每个插件的 `plugin.json` 里也写了 `"license": "MIT"` |
 
@@ -53,7 +52,7 @@
   - 只给 Claude Code 命令行（CLI）用，不管 VS Code 扩展、桌面 App；
   - macOS、Windows、Linux 通用，目前只在 macOS 上实测过。新插件、新功能也默认按三个系统做；适配 Linux 的成本如果高过 Windows，可以只做 macOS 和 Windows；
   - 插件代码里不要依赖某个系统独有的命令或路径；
-  - 只有 aload 的本地助手用 Python，而且只用标准库；tag、key-points、index、fleet 和 ripple 是纯插件代码；
+  - 只有 aload 的本地助手用 Python，而且只用标准库；tag、key-points、index 和 fleet 是纯插件代码；
   - 需要提前装的东西（Python、播放器等），要在根 README 和插件 README 的「装之前要准备的」里，按系统写清怎么装。
 - **不提交隐私**：不提交任何 Key 和个人信息。aload 的 Key 保存在用户本机的 `~/.config/aload/`。
 
@@ -69,7 +68,6 @@
 - **key-points**：`claude plugin test plugins/key-points`
 - **index**：`claude plugin test plugins/index`
 - **fleet**：`claude plugin test plugins/fleet`
-- **ripple**：`claude plugin test plugins/ripple`
 - **在本机试用改动**：
   - **推荐把这个仓库当作本地市场添加**：`claude plugin marketplace add <仓库路径>`，然后在 `/plugin` 里安装。Claude Code 会直接读这个文件夹，改完执行 `/reload-plugins` 就生效。它和从 GitHub 添加的市场同名（都叫 `xuesinuo`），两者只能留一个。
   - **临时加载**：`claude --plugin-dir plugins/<名字>`。如果已经装了同名插件会加载两份，可以先停用，或者加上 `--setting-sources project,local` 跳过用户设置。
@@ -284,23 +282,13 @@
   - 找一行用 `findAll({ type: 'Box' })` 按 key（`job-<id>`）筛，`text` 是里面所有文字连起来。
 - **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/fleet`、敲的命令换成 `/fleet`，再在 `out.txt` 里搜「个会话」。
 
-### ripple
+### 已删掉的 ripple 留下的经验（CC 2.1.332）
 
-**结构**：插件代码在 `hooks/register.tsx`（`/ripple` 命令和设置、定时看模型和 effort、数输入行在第几行、在界面底层画、光影换帧）；认模型和代数、定颜色、光影节奏、算一帧这些纯逻辑在 `hooks/wave.ts`。
+ripple（输入框空着时按模型给输入行上色、按 effort 闪光）做到 0.2.4 后用户不要了，代码已删（git 历史里还在，提交 `bd4626a` 到 `83b431b`）。下面这些以后做界面类插件还用得上：
 
-- **要的效果**（用户定）：输入框空着时才画，只画输入行最左边 20 格（用户定的靠左；空输入框里的“Try …”提示、建议是字，会盖住大半，2.1.332 实测左边 20 格只露出 2 格）（整行铺满会染到上边线：线里有会话标题，标题的空格会露出底色），不碰上边线和下面的 HUD；颜色按家族从低到高 Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，都偏深（用户嫌亮）；最新一代正常色，旧一代明显暗（`OLD_DIM` 0.4）；单行看不出水波，改成闪光：光走的速度固定（40 格每秒，150 太快），effort 越高发得越密（max 0.5 秒一道、xhigh 0.9、high 1.5、medium 2.4），可以几道同时在走，low 不发。
-- **终端画不了主题**：`$.theme.set` 的背景、颜色只有桌面端、手机端画。终端上画在 **`Underlay`**（CC 2.1.332 有，2.1.318 还没有）：全屏界面底下、整个窗口大小的一层，只在终端全屏界面里有；减少动态效果、读屏时不画；对话框、问题、选择列表开着时藏起来。界面永远在上面：只有空着、没背景色的格子才露出来，文字、边框（输入框上下的两条线）盖住它。
-- **输入行在第几行是数出来的**（拿不到输入框的位置）：从底往上，提示行 1 行（`PromptHint`）、状态栏几行（钩 `StatusLine`，数 `text` 的行数，**不按 `maxRows` 截**：原样交回去的输出引擎不截，几行画几行，2.1.332 实测 7 行全画；以前按 5 截，HUD 行多时（工具、子代理、待办）色条落到 HUD 里；`text` 为 null 时配了 `statusLine` 命令算 1 行、没配算 0）、下边线、输入行（空着时只有 1 行）。Raster 铺下边线、输入行 2 行（`bottom` = 提示行 + 状态栏行数），`left={0}` 靠左 20 格：下边线是边框，盖住底层，只露输入行。底下多出一行通知时（比如测试里子会话的“Transcript saving is off”），铺的是通知行和下边线，色条落到通知行右端。2.1.332 用户的 HUD（3 行）实测：只有输入行有色，上边线、HUD 都干净；`script` 里起的子会话要 `env -u CLAUDE_CODE_CHILD_SESSION`，不然多一行通知。
-- **空着才画**：钩 `PromptHint` 读 `isDraft`（提示行就是为这个重画的），不在渲染钩子里改状态，只记进模块变量，定时器下一帧发现变了再改 atom。
-- **动画用 Raster + `$.ui.blit`**：一格 `[字, 前景, 背景]` 三个小端 u32，整块 base64（`wave.ts` 自己编码）。字用空格、前景用终端默认（`0x01000000`），只画背景。定时器 25ms 一帧，只在有光在走（和刚走完的那一帧）时送，没有光时一帧不送；连着 80 次被拒（不在全屏了）就停到下次 Underlay 画出来。
-- **`$` 不能存进模块变量**（CC 2.1.332 校验：`main = $` 报“$ itself is assigned”），传给函数可以。所以只在 `session.start` 起一个定时器 `tick($)`，每 80 帧（2 秒）`check($)` 一次。
-- **模型和代数**：`$.session.model()` 轮询（不钩 `classic.PostModelSwitch`，`classic.*` 会被公司装的插件绕过）。`modelOf` 认 `claude-opus-5-5`、`claude-opus-4-5-20251101`、`claude-3-5-sonnet-20241022`（版本号最多两位，免得把日期当版本），只有别名（`opus`）的算最新。各家最新一代写在 `LATEST`，用上更新的自动记进 `$.store` 的 `latest`，`/ripple latest` 也能改。
-- **effort**：没有插件接口直接给，四处来源各记上次变的时刻，取最近变过的（一样新时按 welcome、status、step、settings 的先后，`pickEffort`）：
-  - welcome：钩 `Welcome` 渲染，`e.props.model` 写着“Opus 5.5 with high effort”，`/effort`、`shift+↑↓`（`chat:increaseEffort`/`decreaseEffort`）改了它重画（标志在屏幕上时）；
-  - status：`StatusLine` 的 `text` 里写着 effort 的（claude-hud 的“◑ high”），`effortInText` 认 xhigh、max、medium、high、low；
-  - step：主对话 `turn.step` 带的 effort（钩子必须是 `async function*`，`return yield* next(e)`，校验会查）；换了模型就作废；
-  - settings：环境变量 `CLAUDE_CODE_EFFORT_LEVEL`，或 `$.settings.read()` 的 `modelSettings.<模型 id>.effortLevel`（`/effort` 存在这里），再没有用 `effortLevel`；模型名带 `[1m]` 后缀、长短不一时按前缀对（`settingsEffort`）。第一次读到的时刻记 0，比不过别的；
-  - 2.1.332 实测：`shift+↑↓` 只改会话里的 effort，不写设置；状态栏（claude-hud）和开场标志马上跟着变，插件跟着变。`/ripple` 写出 effort 从哪儿来。
-- **设置**（`enabled`、`families`、`latest`）存进 `$.store`，所有会话共用；`/ripple pause` 只管这个会话，换了模型就不算。状态 `look`（`active`、`color`、`bottom`）放在 atom 里，变了 Underlay 才重画。
-- **测试工具的写法**：Underlay、PromptHint、StatusLine 都用 `$.ui.mount({ plugin, surface: 'terminal', component, props })` 画；`find({ type: 'Raster' })` 看大小，`findAll({ type: 'Box' })` 找 `position: 'absolute'` 的看 `bottom`；`on('ui.blit')` 接住每一帧；`on('session.model')`、`on('settings.read')`、`on('env.get')` 扮演模型、设置、环境变量。
-- **在本机端到端试一遍**：照 index 一节的 `script` 命令，把 `--plugin-dir` 换成 `plugins/ripple`、加上 `--model opus`（不加 `--setting-sources`，带上用户的 HUD 才看得出位置对不对）；再用 pyte（装在临时的 venv 里）把 `out.txt` 回放成屏幕，看哪几行的格子有背景色。
+- **终端画不了主题**：`$.theme.set` 的背景、颜色只有桌面端、手机端画。终端上能画在 **`Underlay`**：全屏界面底下、整个窗口大小的一层，只在终端全屏界面里有；只露在界面空着、没背景色的格子里，文字、边框盖住它；减少动态效果、读屏时不画，对话框、问题、选择列表开着时藏起来。动画用 `Raster`（一格 `[字, 前景, 背景]` 三个小端 u32，整块 base64）加 `$.ui.blit({ requestId: 'site:underlay', key, cells })` 换帧。
+- **拿不到输入框在第几行**：只能从底往上数（提示行 1 行、状态栏几行、下边线）。底下多出通知行时会错位。空输入框里的“Try …”提示是字，会盖住底层。
+- **`StatusLine` 钩子**：插件原样交回去（`next(e)` 不改）的输出，引擎不截，几行画几行（实测 7 行全画）；**插件一改（改 `text`，或自己画一棵树把 `next(e)` 包进去），就按 `maxRows`（最多 5 行）截**，多出来的行没了（实测 7 行只剩 5 行）。`text` 里可以带 SGR 颜色。
+- **effort 没有插件接口直接给**：能看到的有 `Welcome` 渲染的 `e.props.model`（“Opus 5.5 with high effort”，标志在屏幕上时跟着变）、状态栏输出里写的（claude-hud 的“◑ high”）、主对话 `turn.step` 的 `effort`、设置里的 `modelSettings.<模型 id>.effortLevel`（`/effort` 存在这里）和 `effortLevel`。`shift+↑↓`（`chat:increaseEffort`/`decreaseEffort`）只改会话里的，不写设置。
+- **校验的规矩**：`$` 不能存进模块变量（`main = $` 报“$ itself is assigned”），传给函数可以；`turn.step` 的钩子必须是 `async function*`，`return yield* next(e)`；`$.ui.resolve(e)` 要先判 `e.surface === 'terminal'` 才有 `Raster` 的类型；测试文件里不能用 `import()`。
+- **在本机看画面**：`script` 起会话（子会话要 `env -u CLAUDE_CODE_CHILD_SESSION`，不然多一行通知），再用 pyte（装在临时 venv 里）把输出回放成屏幕，看格子的前景、背景色。

@@ -3,7 +3,7 @@
   "owner": {
     "name": "xuesinuo"
   },
-  "description": "xuesinuo 的 Claude Code 插件：会话状态灯 tag、点击朗读 aload、标重点 key-points、对话目录 index、会话总览 fleet、模型颜色 ripple",
+  "description": "xuesinuo 的 Claude Code 插件：会话状态灯 tag、点击朗读 aload、标重点 key-points、对话目录 index、会话总览 fleet",
   "plugins": [
     {
       "name": "tag",
@@ -29,11 +29,6 @@
       "name": "fleet",
       "source": "./plugins/fleet",
       "description": "会话总览：/fleet 在右侧列出 claude agents 里的全部会话：菊花标显示运行中、等你回复、做完了，后面是上次回复过了多久，最新回复的排最上面；下面的未读消息区列出上次打开之后又回复了的会话，打开就移出"
-    },
-    {
-      "name": "ripple",
-      "source": "./plugins/ripple",
-      "description": "模型颜色：输入框空着时输入行左边亮起当前模型颜色的色条（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），闪光按 effort 发"
     }
   ]
 }

@@ -15,7 +15,6 @@ They are all for the Claude Code command line (CLI) and work on macOS, Windows a
 | [key-points](plugins/key-points/README.md) | v0.2.2 | A "📌 key points" button at the end of each reply has Claude pick the key sentences and key words, marked right in the reply |
 | [index](plugins/index/README.md) | v0.4.1 | `/index` opens a table of contents of this session on the right, one entry per turn with the prompt in short and a summary of the answer; click one to jump to that prompt; star the turns that matter |
 | [fleet](plugins/fleet/README.md) | v0.2.8 | `/fleet` lists every session of `claude agents` on the right: an asterisk mark shows running, waiting for you or done, followed by how long ago it last replied; the latest reply comes first; the unread area below lists the sessions that replied since you last opened them, and opening one takes it out |
-| [ripple](plugins/ripple/README.md) | v0.2.4 | While the prompt is empty, a bar in the current model's color lights up at the left of the input row (Haiku green, Sonnet blue, Opus purple, Fable orange, older generations dimmer), with flashes by effort, so you see at a glance which model is on |
 
 ## About the plugins
 
@@ -84,23 +83,9 @@ With many background sessions, finding out which one is running, which one is wa
 
 [Details →](plugins/fleet/README.md)
 
-### ripple v0.2.4: model colors
-
-It is easy to end up on an expensive model by accident and only notice after a good part of the quota is gone. With ripple installed, while the prompt is empty a bar in the current model's color (up to 20 cells) lights up at the left of the input row; as soon as you type, it goes away.
-
-- **The color tells the model**: from low to high, Haiku green, Sonnet blue, Opus purple, Fable orange.
-- **The shade tells the generation**: the latest generation has the full color, an older one is clearly darker; a newer generation you use is recorded by itself.
-- **The flashes tell the effort**: flashes cross the bar, closer together the higher the effort, none at low.
-- **Adjustable**: `/ripple models` colors only some families, `/ripple latest` records the latest generation, `/ripple pause` leaves this session alone, `/ripple off` turns it off everywhere.
-- **Free**: no model calls, no network.
-
-Needs the fullscreen interface (`/tui fullscreen`) and Claude Code 2.1.332 or later.
-
-[Details →](plugins/ripple/README.md)
-
 ## Before you install
 
-**Only aload needs something installed first: Python 3.** tag, key-points, index, fleet and ripple need nothing else.
+**Only aload needs something installed first: Python 3.** tag, key-points, index and fleet need nothing else.
 
 | System | What aload needs | How to install it |
 |---|---|---|
@@ -108,7 +93,7 @@ Needs the fullscreen interface (`/tui fullscreen`) and Claude Code 2.1.332 or la
 | Windows | Python 3 | Install it from [python.org](https://www.python.org/downloads/) (keep the py launcher, which is ticked by default), or run `winget install Python.Python.3.13`. Afterwards `py -3 --version` should print a 3.x version |
 | Linux | Python 3 and a command that plays sound; the computer's own speech also needs espeak-ng | Debian, Ubuntu: `sudo apt install python3 pulseaudio-utils espeak-ng`; Fedora: `sudo dnf install python3 pulseaudio-utils espeak-ng` |
 
-**The buttons of aload and key-points and the entries of index are clicked with the mouse**, so Claude Code's fullscreen interface must be on: run `/tui fullscreen`, or put `"tui": "fullscreen"` in `~/.claude/settings.json`. This is Claude Code's own interface mode and has nothing to do with maximizing the window. Any terminal works. The fleet list is only for reading: it docks on the right in the fullscreen interface, and shows above the input box outside it. The colors of ripple are drawn in the fullscreen interface only.
+**The buttons of aload and key-points and the entries of index are clicked with the mouse**, so Claude Code's fullscreen interface must be on: run `/tui fullscreen`, or put `"tui": "fullscreen"` in `~/.claude/settings.json`. This is Claude Code's own interface mode and has nothing to do with maximizing the window. Any terminal works. The fleet list is only for reading: it docks on the right in the fullscreen interface, and shows above the input box outside it.
 
 ## Install
 
@@ -121,7 +106,6 @@ Run these in Claude Code:
 /plugin install key-points@xuesinuo
 /plugin install index@xuesinuo
 /plugin install fleet@xuesinuo
-/plugin install ripple@xuesinuo
 ```
 
 The first line adds the marketplace and only needs to run once. Install whichever of the others you want.
@@ -131,11 +115,11 @@ The first line adds the marketplace and only needs to run once. Install whicheve
 
 ## Requirements
 
-- **The Claude Code command line (CLI)**, version 2.1.299 or later (2.1.307 or later for index, 2.1.309 or later for fleet, 2.1.332 or later for ripple). The VS Code extension, the desktop app and other forms are not supported.
+- **The Claude Code command line (CLI)**, version 2.1.299 or later (2.1.307 or later for index, 2.1.309 or later for fleet). The VS Code extension, the desktop app and other forms are not supported.
 - **macOS, Windows and Linux.** So far everything has only been tested on macOS; the Windows and Linux support has not been tried on a real machine yet.
 - **What to install first**: see [Before you install](#before-you-install) above.
 
-Details are in each plugin's own README: [tag](plugins/tag/README.md#requirements), [aload](plugins/aload/README.md#requirements), [key-points](plugins/key-points/README.md#requirements), [index](plugins/index/README.md#requirements), [fleet](plugins/fleet/README.md#requirements), [ripple](plugins/ripple/README.md#requirements).
+Details are in each plugin's own README: [tag](plugins/tag/README.md#requirements), [aload](plugins/aload/README.md#requirements), [key-points](plugins/key-points/README.md#requirements), [index](plugins/index/README.md#requirements), [fleet](plugins/fleet/README.md#requirements).
 
 ## License
 

@@ -15,7 +15,6 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 | [key-points](plugins/key-points/README.zh-CN.md) | v0.2.2 | 每条回复末尾一个「📌 key points」，点了让 Claude 挑出关注句和关注词，直接在原回复上标出来 |
 | [index](plugins/index/README.zh-CN.md) | v0.4.1 | 用 `/index` 在右侧弹出本次会话的目录，每轮一项：提问缩略、回答摘要，点一项就跳到那次提问；重要的几轮可以收藏 |
 | [fleet](plugins/fleet/README.zh-CN.md) | v0.2.8 | 用 `/fleet` 在右侧列出 `claude agents` 里的全部会话：菊花标显示运行中、等你回复、做完了，后面是上次回复过了多久，最新回复的排最上面；下面的未读消息区列出上次打开之后又回复了的会话，打开就移出 |
-| [ripple](plugins/ripple/README.zh-CN.md) | v0.2.4 | 输入框空着时，输入行左边亮起当前模型颜色的色条（Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙，旧一代变暗），闪光按 effort 发，一眼看出在用哪个模型 |
 
 ## 插件简介
 
@@ -84,23 +83,9 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 
 [详细说明 →](plugins/fleet/README.zh-CN.md)
 
-### ripple v0.2.4：模型颜色
-
-不该用高级模型时一不小心用上了，发现时额度已经花掉不少。装上 ripple，输入框空着时，输入行左边亮起一段当前模型颜色的色条（最长 20 格）；一打字就收起来。
-
-- **颜色看模型**：从低到高，Haiku 绿、Sonnet 蓝、Opus 紫、Fable 橙。
-- **深浅看代数**：最新一代是正常颜色，旧一代明显暗下去；用上更新的一代会自动记下。
-- **闪光看 effort**：一道道光划过色条，effort 越高发得越密，low 不发光。
-- **可以调**：`/ripple models` 只给某几家上色，`/ripple latest` 记最新一代，`/ripple pause` 这个会话先不显示，`/ripple off` 全部关掉。
-- **不花钱**：不调用模型、不联网。
-
-要开着全屏界面（`/tui fullscreen`），Claude Code 要 2.1.332 或更高。
-
-[详细说明 →](plugins/ripple/README.zh-CN.md)
-
 ## 装之前要准备的
 
-**只有 aload 要先装 Python 3**，tag、key-points、index、fleet 和 ripple 不用另装任何程序。
+**只有 aload 要先装 Python 3**，tag、key-points、index 和 fleet 不用另装任何程序。
 
 | 系统 | aload 要什么 | 怎么装 |
 |---|---|---|
@@ -108,7 +93,7 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 | Windows | Python 3 | 从 [python.org](https://www.python.org/downloads/) 下载安装（保留默认勾选的 py 启动器），或者执行 `winget install Python.Python.3.13`。装好后执行 `py -3 --version`，能看到 3.x 的版本号就行 |
 | Linux | Python 3、放声音的命令；用电脑自带的朗读还要 espeak-ng | Debian、Ubuntu：`sudo apt install python3 pulseaudio-utils espeak-ng`；Fedora：`sudo dnf install python3 pulseaudio-utils espeak-ng` |
 
-**aload、key-points 的按钮和 index 的目录要用鼠标点**，所以要开着 Claude Code 的全屏界面：执行 `/tui fullscreen`，或者在 `~/.claude/settings.json` 里写 `"tui": "fullscreen"`。这是 Claude Code 自己的界面模式，和窗口是否最大化无关。用什么终端都可以。fleet 的列表只用来看，在全屏界面里停靠在右侧，不在全屏界面时显示在输入框上方。ripple 的颜色只在全屏界面里画。
+**aload、key-points 的按钮和 index 的目录要用鼠标点**，所以要开着 Claude Code 的全屏界面：执行 `/tui fullscreen`，或者在 `~/.claude/settings.json` 里写 `"tui": "fullscreen"`。这是 Claude Code 自己的界面模式，和窗口是否最大化无关。用什么终端都可以。fleet 的列表只用来看，在全屏界面里停靠在右侧，不在全屏界面时显示在输入框上方。
 
 ## 安装
 
@@ -121,7 +106,6 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 /plugin install key-points@xuesinuo
 /plugin install index@xuesinuo
 /plugin install fleet@xuesinuo
-/plugin install ripple@xuesinuo
 ```
 
 第一行添加插件市场，只需执行一次；后面几行按需选装。
@@ -131,11 +115,11 @@ xuesinuo 的 Claude Code 插件，以插件市场 `xuesinuo` 发布。每个插�
 
 ## 运行要求
 
-- **Claude Code 命令行（CLI）**，2.1.299 或更高版本（index 要 2.1.307 或更高，fleet 要 2.1.309 或更高，ripple 要 2.1.332 或更高）。不支持 VS Code 扩展、桌面 App 等其他形式。
+- **Claude Code 命令行（CLI）**，2.1.299 或更高版本（index 要 2.1.307 或更高，fleet 要 2.1.309 或更高）。不支持 VS Code 扩展、桌面 App 等其他形式。
 - **macOS、Windows、Linux 都可以。** 目前只在 macOS 上实测过，Windows 和 Linux 的适配还没有实测。
 - **要提前装的东西**：见上面的[装之前要准备的](#装之前要准备的)。
 
-细节见各插件的说明：[tag](plugins/tag/README.zh-CN.md#运行要求)、[aload](plugins/aload/README.zh-CN.md#运行要求)、[key-points](plugins/key-points/README.zh-CN.md#运行要求)、[index](plugins/index/README.zh-CN.md#运行要求)、[fleet](plugins/fleet/README.zh-CN.md#运行要求)、[ripple](plugins/ripple/README.zh-CN.md#运行要求)。
+细节见各插件的说明：[tag](plugins/tag/README.zh-CN.md#运行要求)、[aload](plugins/aload/README.zh-CN.md#运行要求)、[key-points](plugins/key-points/README.zh-CN.md#运行要求)、[index](plugins/index/README.zh-CN.md#运行要求)、[fleet](plugins/fleet/README.zh-CN.md#运行要求)。
 
 ## 许可证
 
